@@ -994,6 +994,7 @@
           const raw = window.localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
+            usingLocalStorage = true;
             return {
               meta: { ...cloneDefaults().meta, ...(parsed.meta || {}) },
               rag: Array.isArray(parsed.rag) ? parsed.rag : cloneDefaults().rag,
@@ -1012,22 +1013,60 @@
       } catch (e) {
         usingLocalStorage = false;
       }
+
+      // Fallback: try window.name if localStorage is blocked by browser/iframe sandbox
+      try {
+        if (typeof window !== 'undefined' && window.name && window.name.startsWith(STORAGE_KEY + ':')) {
+          const raw = window.name.slice((STORAGE_KEY + ':').length);
+          const parsed = JSON.parse(raw);
+          return {
+            meta: { ...cloneDefaults().meta, ...(parsed.meta || {}) },
+            rag: Array.isArray(parsed.rag) ? parsed.rag : cloneDefaults().rag,
+            phases: Array.isArray(parsed.phases) ? parsed.phases : cloneDefaults().phases,
+            pmo: Array.isArray(parsed.pmo) ? parsed.pmo : cloneDefaults().pmo,
+            meetings: Array.isArray(parsed.meetings) ? parsed.meetings : cloneDefaults().meetings,
+            pvs: Array.isArray(parsed.pvs) ? parsed.pvs : cloneDefaults().pvs,
+            vigilance: Array.isArray(parsed.vigilance) ? parsed.vigilance : cloneDefaults().vigilance,
+            notes: Array.isArray(parsed.notes) ? parsed.notes : cloneDefaults().notes,
+            files: Array.isArray(parsed.files) ? parsed.files : [],
+            phaseDocs: Array.isArray(parsed.phaseDocs) && parsed.phaseDocs.length ? parsed.phaseDocs : cloneDefaults().phaseDocs,
+            team: Array.isArray(parsed.team) && parsed.team.length ? parsed.team : cloneDefaults().team
+          };
+        }
+      } catch (e) {
+        // Ignore fallback parse error
+      }
+
       return memoryFallback ? JSON.parse(JSON.stringify(memoryFallback)) : cloneDefaults();
     }
 
     function saveState() {
-      memoryFallback = JSON.parse(JSON.stringify(state));
+      const serialized = JSON.stringify(state);
+      memoryFallback = JSON.parse(serialized);
+      let savedMode = 'memory';
+
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          window.localStorage.setItem(STORAGE_KEY, serialized);
           usingLocalStorage = true;
+          savedMode = 'localStorage';
         }
       } catch (e) {
         usingLocalStorage = false;
+        // Fallback to window.name so changes survive a refresh in the same tab
+        try {
+          if (typeof window !== 'undefined') {
+            window.name = STORAGE_KEY + ':' + serialized;
+            savedMode = 'window.name';
+          }
+        } catch (err) {
+          savedMode = 'memory';
+        }
       }
 
       const indicator = document.getElementById('save-indicator');
       if (indicator) {
+        indicator.textContent = savedMode === 'localStorage' ? 'Enregistré' : 'Enregistré (session)';
         indicator.classList.remove('opacity-0');
         indicator.classList.add('opacity-100');
         clearTimeout(saveBadgeTimer);
@@ -1039,9 +1078,11 @@
 
       const storageEl = document.getElementById('storage-mode-label');
       if (storageEl) {
-        storageEl.textContent = usingLocalStorage
+        storageEl.textContent = savedMode === 'localStorage'
           ? 'Sauvegarde locale active (localStorage)'
-          : 'Mode mémoire active (localStorage restreint — utilisez Exporter JSON)';
+          : savedMode === 'window.name'
+            ? 'Sauvegarde session active (résiste au rafraîchissement — utilisez Exporter JSON pour backup définitif)'
+            : 'Mode mémoire uniquement (localStorage restreint — utilisez Exporter JSON)';
       }
     }
 
@@ -1198,10 +1239,10 @@
 
       p.name = document.getElementById('editName').value.trim();
       p.debutStr = document.getElementById('editDebutStr').value.trim();
-      let d0 = Math.max(1, Number(document.getElementById('editDuree').value)); if (d0 === p.duree && endDay !== p.endDay) d0 = endDay - startDay + 1; p.duree = Math.min(d0, 31 - startDay);
+      p.duree = Math.max(1, Number(document.getElementById('editDuree').value));
       p.finStr = document.getElementById('editFinStr').value.trim();
       p.startDay = startDay;
-      p.endDay = startDay + p.duree - 1;
+      p.endDay = endDay;
       p.status = document.getElementById('editStatus').value;
       p.color = document.getElementById('editColor').value;
 
@@ -1699,10 +1740,7 @@
       let activePhaseToday = null;
       let doneCount = 0;
 
-      const jour = n => { const d = new Date(2026, 11, 28); d.setDate(d.getDate() + Math.floor((n - 1) / 5) * 7 + (n - 1) % 5); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); };
-state.phases.forEach(p => { p.duree = Math.max(1, Math.min(Number(p.duree) || 1, 31 - p.startDay)); p.endDay = p.startDay + p.duree - 1; p.debutStr = jour(p.startDay); p.finStr = jour(p.startDay + p.duree); });
-saveState();
-document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
+      document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
         // Automatic status & bar color based on TODAY_DAY (J3)
         let effectiveStatus = p.status;
         let effectiveColor = p.color;
