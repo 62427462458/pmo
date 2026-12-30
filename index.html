@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portail PMO — Migration Nutanix vers Proxmox VE 9.3 + Ceph</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f3f6f9;
+      color: #1e293b;
+    }
+
+    /* Corporate Theme Colors */
+    .corp-header { background-color: #1B5E7B; color: #ffffff; }
+    .corp-sub { background-color: #1E4D6B; color: #ffffff; }
+
+    /* RAG Status Badges */
+    .rag-G { background-color: #4CAF50; color: #ffffff; }
+    .rag-A { background-color: #F59E0B; color: #ffffff; }
+    .rag-R { background-color: #EF4444; color: #ffffff; }
+
+    /* Gantt Bar Colors */
+    .bar-blue { background-color: #1E73BE; }
+    .bar-orange { background-color: #F58220; }
+    .bar-green { background-color: #2E7D32; }
+
+    .gantt-bar {
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .gantt-bar:hover {
+      filter: brightness(1.08);
+      transform: scaleY(1.06);
+    }
+
+    /* Active Navigation Tab */
+    .nav-tab {
+      transition: all 0.15s ease;
+      border-bottom: 3px solid transparent;
+    }
+    .nav-tab-active {
+      color: #1B5E7B;
+      background-color: #f0f7fa;
+      border-bottom-color: #1B5E7B;
+      font-weight: 700;
+    }
+
+    /* Presentation Mode */
+    .presentation-mode .edit-only {
+      display: none !important;
+    }
+    .presentation-mode [contenteditable="true"] {
+      pointer-events: none;
+    }
+
+    /* Print / Export PDF Landscape */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        font-size: 10px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .overflow-x-auto {
+        overflow: visible !important;
+      }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-5">
+
+  <!-- Top Action Toolbar -->
+  <div class="max-w-[1520px] mx-auto mb-3 flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-lg border border-slate-200 shadow-sm no-print">
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- Logo T·MAN GROUP (inline SVG) -->
+      <div class="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-white border border-slate-200 shadow-sm shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 112" class="h-10 w-auto" role="img" aria-label="T-MAN GROUP Since 1936">
+          <text x="6" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" fill="#003366">T</text>
+          <polygon points="56,30 66,40 56,50 46,40" fill="#003366" />
+          <path d="M77,54 V16 L104,35 L131,16 V54 M96,29 C86,38 96,52 108,45 C118,39 112,26 102,29" fill="none" stroke="#8C9094" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="round" />
+          <line x1="71" y1="54" x2="84" y2="54" stroke="#8C9094" stroke-width="3" />
+          <line x1="124" y1="54" x2="137" y2="54" stroke="#8C9094" stroke-width="3" />
+          <line x1="71" y1="16" x2="82" y2="16" stroke="#8C9094" stroke-width="3" />
+          <line x1="126" y1="16" x2="137" y2="16" stroke="#8C9094" stroke-width="3" />
+          <text x="148" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" fill="#003366">A</text>
+          <text x="199" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" fill="#003366">N</text>
+          <line x1="16" y1="78" x2="54" y2="78" stroke="#1E3A5F" stroke-width="3" />
+          <text x="130" y="83" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="11" fill="#1E3A5F">GROUP</text>
+          <line x1="204" y1="78" x2="244" y2="78" stroke="#1E3A5F" stroke-width="3" />
+          <text x="130" y="103" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="500" letter-spacing="2.2" fill="#9A9EA3">Since 1936</text>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold text-[#1E4D6B] leading-tight">
+          Portail PMO <span class="font-normal text-slate-400">—</span> Migration Nutanix vers Proxmox VE 9.3 + Ceph
+        </h1>
+        <p class="text-[11px] text-slate-500">
+          Cliquez sur les badges RAG, les phases ou les champs pour modifier en direct
+        </p>
+      </div>
+      <span id="save-indicator" class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium opacity-0 transition-opacity duration-300">
+        Enregistré
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="btnPresentation" onclick="togglePresentation()" class="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+        Mode Présentation
+      </button>
+      <button type="button" onclick="window.print()" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#1B5E7B] hover:bg-[#154b62] text-white transition cursor-pointer shadow-sm">
+        Exporter PDF
+      </button>
+      <button type="button" onclick="exportJSON()" class="edit-only px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+        Exporter JSON
+      </button>
+      <label class="edit-only px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+        Importer JSON
+        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+      </label>
+      <button type="button" onclick="openResetModal()" class="edit-only px-3 py-1.5 text-xs font-semibold rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition cursor-pointer">
+        Réinitialiser
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Root -->
+  <div id="dashboardRoot" class="max-w-[1520px] mx-auto bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap items-center border-b border-slate-200 bg-slate-50 px-2 no-print text-xs">
+      <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab nav-tab-active px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Dashboard &amp; Gantt</button>
+      <button type="button" data-tab="meetings" onclick="switchTab('meetings')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Planning <span id="badge-meetings" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="pvs" onclick="switchTab('pvs')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">PV de Réunions <span id="badge-pvs" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="vigilance" onclick="switchTab('vigilance')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Points &amp; Vigilance <span id="badge-vigilance" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-semibold">0</span></button>
+      <button type="button" data-tab="docs" onclick="switchTab('docs')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Documentation <span id="badge-docs" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="notes" onclick="switchTab('notes')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Notes <span id="badge-notes" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="team" onclick="switchTab('team')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Équipe <span id="badge-team" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+    </nav>
+
+    <!-- VIEW: DASHBOARD & GANTT -->
+    <section id="view-dashboard" class="tab-view p-3 sm:p-4 space-y-4">
+      <!-- 2-Row Excel Style Metadata Header -->
+      <div class="overflow-x-auto border border-slate-300 rounded-md">
+        <table class="w-full border-collapse text-xs min-w-[900px]">
+          <tbody>
+            <tr class="border-b border-slate-300">
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[10%]">Nom du Projet</td>
+              <td id="meta-nom" contenteditable="true" onblur="updateMeta('nom', this.innerText)" class="px-3 py-2 font-semibold text-slate-800 border-r border-slate-300 w-[20%] outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[10%]">Directeur Infra IT</td>
+              <td id="meta-directeur" contenteditable="true" onblur="updateMeta('directeur', this.innerText)" class="px-3 py-2 text-slate-700 border-r border-slate-300 w-[16%] outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[8%]">Priorité</td>
+              <td id="meta-priorite-cell" class="p-0 border-r border-slate-300 w-[8%]">
+                <button id="meta-priorite" type="button" onclick="cyclePriority()" class="w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center"></button>
+              </td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[7%]">Date Début</td>
+              <td id="meta-debut" contenteditable="true" onblur="updateMeta('debut', this.innerText)" class="px-3 py-2 text-slate-700 border-r border-slate-300 w-[8%] outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[7%]">Date de Fin</td>
+              <td id="meta-fin" contenteditable="true" onblur="updateMeta('fin', this.innerText)" class="px-3 py-2 text-slate-700 w-[6%] outline-none focus:bg-blue-50"></td>
+            </tr>
+            <tr>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300">Réalisé par</td>
+              <td id="meta-realise" contenteditable="true" onblur="updateMeta('realise', this.innerText)" class="px-3 py-2 font-medium text-slate-800 border-r border-slate-300 outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300">Sponsor</td>
+              <td id="meta-sponsor" contenteditable="true" onblur="updateMeta('sponsor', this.innerText)" class="px-3 py-2 text-slate-700 border-r border-slate-300 outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300">Supervision Projet</td>
+              <td id="meta-supervision" colspan="5" contenteditable="true" onblur="updateMeta('supervision', this.innerText)" class="px-3 py-2 text-slate-700 outline-none focus:bg-blue-50"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- RAG Bar -->
+      <div id="ragBar" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2"></div>
+
+      <!-- Gantt Chart -->
+      <div class="border border-slate-300 rounded-md overflow-hidden">
+        <div class="corp-sub px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="font-bold">Planning Directeur — Gantt 6 Semaines (30 jours ouvrés)</div>
+          <div id="statutActuelText" contenteditable="true" onblur="updateMeta('statutActuelText', this.innerText)" class="px-2.5 py-0.5 rounded bg-white/15 text-white outline-none focus:bg-white/25"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-[11px] min-w-[1100px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700">
+                <th class="border border-slate-300 px-3 py-1.5 text-left min-w-[230px]">Phase</th>
+                <th class="border border-slate-300 px-1.5 py-1.5 w-[55px]">Début</th>
+                <th class="border border-slate-300 px-1.5 py-1.5 w-[45px]">Durée</th>
+                <th class="border border-slate-300 px-1.5 py-1.5 w-[55px]">Fin</th>
+                <th id="ganttDaysHeader" colspan="30" class="hidden"></th>
+              </tr>
+            </thead>
+            <tbody id="ganttBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Panels -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+        <div class="border border-slate-300 rounded-md overflow-hidden">
+          <div class="corp-sub px-3 py-2 flex items-center justify-between font-bold">
+            <span>Contrôles PMO</span>
+            <span id="realisationsCounter" class="text-[10px] font-normal bg-white/20 px-2 py-0.5 rounded-full"></span>
+          </div>
+          <div id="pmoList" class="divide-y divide-slate-200 bg-white"></div>
+        </div>
+
+        <div class="lg:col-span-2 border border-slate-300 rounded-md overflow-hidden flex flex-col">
+          <div class="corp-sub px-3 py-2 flex items-center justify-between font-bold">
+            <span>Notes rapides</span>
+            <button type="button" onclick="switchTab('notes')" class="text-[10px] font-semibold bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded cursor-pointer">Voir tout &rarr;</button>
+          </div>
+          <div class="p-3 space-y-3 bg-slate-50 flex-1">
+            <div id="dashboardQuickNotes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            <form onsubmit="addQuickDashboardNote(event)" class="edit-only flex flex-wrap gap-2">
+              <select id="quickNoteTag" class="px-2 py-1 rounded border border-slate-300 bg-white text-[11px]">
+                <option value="Technique">Technique</option>
+                <option value="Risque">Risque</option>
+                <option value="Décision">Décision</option>
+                <option value="Réunion">Réunion</option>
+                <option value="Idée">Idée</option>
+              </select>
+              <select id="quickNotePhase" class="px-2 py-1 rounded border border-slate-300 bg-white text-[11px]">
+                <option value="">Phase...</option>
+                <option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option>
+                <option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option>
+                <option value="P7">P7</option><option value="P8">P8</option><option value="P9">P9</option>
+              </select>
+              <input id="quickNoteText" type="text" required placeholder="Ajouter une note rapide..." class="flex-1 min-w-[160px] px-2.5 py-1 rounded border border-slate-300 bg-white text-[11px] outline-none focus:border-[#1B5E7B]" />
+              <button type="submit" class="px-3 py-1 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white text-[11px] font-semibold cursor-pointer">+ Ajouter</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div id="storage-mode-label" class="text-[10px] text-slate-400 text-right"></div>
+    </section>
+
+    <!-- VIEW: PLANNING DES RÉUNIONS -->
+    <section id="view-meetings" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Planning des Réunions</h2>
+        <div id="meetingStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+      </div>
+      <div id="meetingKPIs" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <form onsubmit="addMeeting(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <input id="mtgTitle" type="text" required placeholder="Objet de la réunion" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]" />
+        <select id="mtgType" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Comité de Pilotage">Comité de Pilotage</option>
+          <option value="Point Technique">Point Technique</option>
+          <option value="Atelier">Atelier</option>
+          <option value="Suivi Migration">Suivi Migration</option>
+        </select>
+        <input id="mtgDate" type="date" required class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgTime" type="text" placeholder="Horaire (ex: 10:00 - 11:00)" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgLocation" type="text" placeholder="Lieu (Teams / Salle)" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgParticipants" type="text" placeholder="Participants" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgAgenda" type="text" placeholder="Ordre du jour" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Planifier</button>
+      </form>
+      <div id="meetingFilters" class="flex flex-wrap gap-1.5"></div>
+      <div class="overflow-x-auto border border-slate-300 rounded-md">
+        <table class="w-full border-collapse text-xs min-w-[820px]">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-300">
+            <tr>
+              <th class="px-3 py-2 text-left">Date / Heure</th>
+              <th class="px-3 py-2 text-left">Réunion</th>
+              <th class="px-3 py-2 text-left">Type</th>
+              <th class="px-3 py-2 text-left">Lieu</th>
+              <th class="px-3 py-2 text-left">Participants</th>
+              <th class="px-3 py-2 text-center">Statut</th>
+              <th class="px-3 py-2 text-center no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="meetingsBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW: PV DE RÉUNIONS -->
+    <section id="view-pvs" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">PV de Réunions</h2>
+        <div class="flex items-center gap-2 no-print">
+          <input id="pvSearch" type="text" oninput="renderPVs()" placeholder="Rechercher un PV..." class="px-2.5 py-1 rounded text-slate-800 text-[11px] outline-none" />
+          <button type="button" onclick="togglePVForm()" class="edit-only px-3 py-1 rounded bg-white text-[#1E4D6B] font-semibold cursor-pointer">+ Nouveau PV</button>
+        </div>
+      </div>
+      <form id="pvForm" onsubmit="addPV(event)" class="hidden bg-slate-50 border border-slate-300 rounded-md p-3 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="pvDate" type="date" required class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+          <input id="pvTitle" type="text" required placeholder="Titre du PV" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white sm:col-span-2" />
+        </div>
+        <input id="pvParticipants" type="text" required placeholder="Participants" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <textarea id="pvDecisions" rows="3" placeholder="Décisions clés (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white"></textarea>
+          <textarea id="pvActions" rows="3" placeholder="Plan d'actions (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="togglePVForm()" class="px-3 py-1 rounded border border-slate-300 bg-white cursor-pointer">Annuler</button>
+          <button type="submit" class="px-3 py-1 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">Enregistrer le PV</button>
+        </div>
+      </form>
+      <div id="pvList" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW: POINTS & VIGILANCE -->
+    <section id="view-vigilance" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Points &amp; Vigilance</h2>
+        <div id="vigilanceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+      </div>
+      <form onsubmit="addVigilance(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+        <input id="vigTitle" type="text" required placeholder="Point de vigilance" class="lg:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <select id="vigCat" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Technique">Technique</option>
+          <option value="Réseau">Réseau</option>
+          <option value="Stockage">Stockage</option>
+          <option value="Organisation">Organisation</option>
+        </select>
+        <select id="vigSeverity" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Critique">Critique</option>
+          <option value="Élevée">Élevée</option>
+          <option value="Moyenne">Moyenne</option>
+          <option value="Faible">Faible</option>
+        </select>
+        <input id="vigOwner" type="text" placeholder="Responsable" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+ Ajouter</button>
+        <input id="vigMitigation" type="text" placeholder="Plan de mitigation / action corrective" class="sm:col-span-2 lg:col-span-6 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+      </form>
+      <div class="overflow-x-auto border border-slate-300 rounded-md">
+        <table class="w-full border-collapse text-xs min-w-[780px]">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-300">
+            <tr>
+              <th class="px-3 py-2 text-left">Point</th>
+              <th class="px-3 py-2 text-left">Catégorie</th>
+              <th class="px-3 py-2 text-center">Sévérité</th>
+              <th class="px-3 py-2 text-center">Statut</th>
+              <th class="px-3 py-2 text-left">Responsable</th>
+              <th class="px-3 py-2 text-left">Mitigation</th>
+              <th class="px-2 py-2 text-center edit-only">Suppr.</th>
+            </tr>
+          </thead>
+          <tbody id="vigilanceBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW: DOCUMENTATION & NOTES -->
+    <section id="view-docs" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="border border-slate-300 rounded-md overflow-hidden">
+        <div class="corp-sub px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-sm">Documentation par Phase (P1 &rarr; P9)</h2>
+          <div id="phaseDocStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+        </div>
+        <div id="phaseDocFilters" class="p-2.5 bg-white border-b border-slate-200 flex flex-wrap gap-1.5"></div>
+        <div id="phaseDocList"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="border border-slate-300 rounded-md overflow-hidden">
+          <div class="corp-sub px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold">Notes &amp; Journal</span>
+            <div id="noteFilters" class="flex flex-wrap gap-1 text-[10px]"></div>
+          </div>
+          <div class="p-3 space-y-2.5 bg-slate-50">
+            <form onsubmit="addNote(event)" class="edit-only flex gap-2">
+              <select id="noteTag" class="px-2 py-1 rounded border border-slate-300 bg-white text-[11px]">
+                <option value="Technique">Technique</option>
+                <option value="Risque">Risque</option>
+                <option value="Décision">Décision</option>
+                <option value="Réunion">Réunion</option>
+                <option value="Idée">Idée</option>
+              </select>
+              <input id="noteText" type="text" required placeholder="Ajouter une note..." class="flex-1 px-2.5 py-1 rounded border border-slate-300 bg-white text-[11px]" />
+              <button type="submit" class="px-3 py-1 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+</button>
+            </form>
+            <div id="notesList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="border border-slate-300 rounded-md overflow-hidden">
+          <div class="corp-sub px-3 py-2 flex items-center justify-between">
+            <span class="font-bold">Fichiers &amp; Pièces jointes</span>
+            <span id="filesCount" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">0 fichier(s)</span>
+          </div>
+          <div class="p-3 space-y-3 bg-slate-50">
+            <div id="dropZone" class="edit-only border-2 border-dashed border-slate-300 rounded-md p-4 text-center bg-white transition">
+              <p class="text-slate-600 mb-2">Glissez-déposez vos fichiers ici</p>
+              <label class="inline-block px-3 py-1 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">
+                Parcourir
+                <input type="file" multiple onchange="handleFiles(this.files)" class="hidden" />
+              </label>
+            </div>
+            <div id="filesList" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: NOTES WORKSPACE -->
+    <section id="view-notes" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Espace Notes &amp; Journal de bord</h2>
+        <div id="notesWorkspaceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+      </div>
+      <form onsubmit="addWorkspaceNote(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+          <input id="wsNoteTitle" type="text" required placeholder="Titre de la note" class="lg:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+          <select id="wsNoteTag" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+            <option value="Technique">Technique</option>
+            <option value="Risque">Risque</option>
+            <option value="Décision">Décision</option>
+            <option value="Réunion">Réunion</option>
+            <option value="Idée">Idée</option>
+          </select>
+          <select id="wsNotePhase" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+            <option value="">Aucune phase</option>
+            <option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option>
+            <option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option>
+            <option value="P7">P7</option><option value="P8">P8</option><option value="P9">P9</option>
+          </select>
+          <label class="flex items-center gap-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white cursor-pointer">
+            <input id="wsNotePinned" type="checkbox" class="rounded border-slate-300" />
+            <span>Épingler</span>
+          </label>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="wsNoteText" type="text" required placeholder="Contenu de la note..." class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+          <button type="submit" class="px-4 py-1.5 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+ Ajouter la note</button>
+        </div>
+      </form>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="wsNoteTagFilters" class="flex flex-wrap gap-1.5"></div>
+        <div id="wsNotePhaseFilters" class="flex flex-wrap gap-1"></div>
+        <input id="notesSearch" type="text" oninput="renderNotesWorkspace()" placeholder="Rechercher..." class="px-2.5 py-1 rounded border border-slate-300 text-[11px] outline-none" />
+      </div>
+      <div id="notesWorkspaceList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- VIEW: ÉQUIPE -->
+    <section id="view-team" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Équipe Projet</h2>
+        <div id="teamStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+      </div>
+      <form onsubmit="addTeamMember(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        <input id="tmName" type="text" required placeholder="Nom complet" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="tmRole" type="text" required placeholder="Poste / Rôle" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <select id="tmStatus" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Disponible">Disponible</option>
+          <option value="Occupé">Occupé</option>
+          <option value="Absent">Absent</option>
+        </select>
+        <input id="tmScope" type="text" placeholder="Périmètre / Responsabilités" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+ Ajouter</button>
+      </form>
+      <div id="teamList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+    </section>
+  </div>
+
+  <!-- Phase Edit Modal -->
+  <div id="phaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="bg-white rounded-lg shadow-xl border border-slate-300 w-full max-w-lg overflow-hidden text-xs">
+      <div class="corp-header px-4 py-2.5 flex items-center justify-between">
+        <h3 id="modalTitle" class="font-bold text-sm">Modifier la phase</h3>
+        <button type="button" onclick="closeModal()" class="text-white/80 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="savePhase(event)" class="p-4 space-y-3">
+        <input type="hidden" id="editPhaseId" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Nom de la phase</label>
+          <input id="editName" type="text" required class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Début (JJ/MM)</label>
+            <input id="editDebutStr" type="text" required class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Durée (j)</label>
+            <input id="editDuree" type="number" min="1" required oninput="syncEndDayFromDuree()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Fin (JJ/MM)</label>
+            <input id="editFinStr" type="text" required class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jour début Gantt (1–30)</label>
+            <input id="editStartDay" type="number" min="1" max="30" required oninput="syncEndDayFromDuree()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jour fin Gantt (1–30)</label>
+            <input id="editEndDay" type="number" min="1" max="30" required oninput="syncDureeFromDays()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Statut</label>
+            <select id="editStatus" onchange="syncColorWithStatus()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
+              <option value="À venir">À venir</option>
+              <option value="En cours">En cours</option>
+              <option value="Terminé">Terminé</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Couleur de barre</label>
+            <select id="editColor" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
+              <option value="bar-blue">Bleu (En cours)</option>
+              <option value="bar-orange">Orange (À venir)</option>
+              <option value="bar-green">Vert (Terminé)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">Annuler</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="bg-white rounded-lg shadow-xl border border-slate-300 w-full max-w-sm overflow-hidden text-xs">
+      <div class="bg-red-600 text-white px-4 py-2.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm">Réinitialiser les données</h3>
+        <button type="button" onclick="closeResetModal()" class="text-white/80 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-slate-700 leading-relaxed">Êtes-vous sûr de vouloir réinitialiser tout le portail PMO aux valeurs par défaut ? Les modifications non exportées seront perdues.</p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeResetModal()" class="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">Annuler</button>
+          <button type="button" onclick="confirmReset()" class="px-4 py-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer">Réinitialiser</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg no-print"></div>
+
+  <script>
+    const STORAGE_KEY = 'pmo_nutanix_proxmox_portal_full_v1';
+    let memoryFallback = null;
+    let usingLocalStorage = true;
+    let currentTab = 'dashboard';
+    let activeNoteFilter = 'Tous';
+    let activeWsNoteTag = 'Tous';
+    let activeWsNotePhase = 'Toutes';
+    let activeMeetingFilter = 'Toutes';
+    let activePhaseDocFilter = 'Toutes';
+    let isPresentation = false;
+    let saveBadgeTimer = null;
+
+    // Default Project State
+    const DEFAULT_STATE = {
+      meta: {
+        nom: 'Migration Nutanix vers Proxmox VE 9.3 + Ceph',
+        directeur: 'Soufiane Bouchtita (Directeur Infrastructures IT — T-MAN)',
+        priorite: 'Élevée',
+        debut: '28/12/2026 (J1)',
+        fin: '08/02/2027',
+        realise: 'Ayoub BEN MOUSSA',
+        sponsor: 'Direction IT / T-MAN',
+        supervision: 'Achraf Oueldelferraga (IT Infrastructure and Cloud Engineer) • Yassine Riad (Ingénieur Systèmes et Workplace)',
+        statutActuelText: 'Phase 1 : Étude & Analyse — en cours (J3/30)'
+      },
+      rag: [
+        { label: 'Statut Global', value: 'A' },
+        { label: 'Statut Actuel', value: 'G' },
+        { label: 'Statut Précédent', value: 'G' },
+        { label: 'Coûts', value: 'G' },
+        { label: 'Bénéfices', value: 'G' },
+        { label: 'Jalons', value: 'G' },
+        { label: 'Ressources', value: 'A' },
+        { label: 'Risques', value: 'A' },
+        { label: 'Problèmes', value: 'G' },
+        { label: 'Gouvernance', value: 'G' }
+      ],
+      phases: [
+        { id: 1, code: 'P1', name: 'Phase 1 : Étude & Analyse', debutStr: '28/12', duree: 10, finStr: '11/01', startDay: 1, endDay: 10, status: 'En cours', color: 'bar-blue' },
+        { id: 2, code: 'P2', name: 'Phase 2 : Préparation Physique & IPMI', debutStr: '11/01', duree: 2, finStr: '13/01', startDay: 11, endDay: 12, status: 'À venir', color: 'bar-orange' },
+        { id: 3, code: 'P3', name: 'Phase 3 : Installation Proxmox VE 9.3', debutStr: '13/01', duree: 2, finStr: '15/01', startDay: 13, endDay: 14, status: 'À venir', color: 'bar-orange' },
+        { id: 4, code: 'P4', name: 'Phase 4 : Réseau LACP & Cluster', debutStr: '15/01', duree: 1, finStr: '18/01', startDay: 15, endDay: 15, status: 'À venir', color: 'bar-orange' },
+        { id: 5, code: 'P5', name: 'Phase 5 : Déploiement Ceph & KVM', debutStr: '18/01', duree: 2, finStr: '20/01', startDay: 16, endDay: 17, status: 'À venir', color: 'bar-orange' },
+        { id: 6, code: 'P6', name: 'Phase 6 : Migration des VMs', debutStr: '20/01', duree: 3, finStr: '25/01', startDay: 18, endDay: 20, status: 'À venir', color: 'bar-orange' },
+        { id: 7, code: 'P7', name: 'Phase 7 : Tests de Validation & HA', debutStr: '25/01', duree: 5, finStr: '01/02', startDay: 21, endDay: 25, status: 'À venir', color: 'bar-orange' },
+        { id: 8, code: 'P8', name: 'Phase 8 : Réplication Inter-Sites', debutStr: '29/01', duree: 4, finStr: '04/02', startDay: 25, endDay: 28, status: 'À venir', color: 'bar-orange' },
+        { id: 9, code: 'P9', name: 'Phase 9 : Mise en Production & Rollback', debutStr: '04/02', duree: 2, finStr: '08/02', startDay: 29, endDay: 30, status: 'À venir', color: 'bar-orange' }
+      ],
+      pmo: [
+        { label: 'Architecture validée (DAT)', value: 'G' },
+        { label: 'Inventaire hardware conforme', value: 'G' },
+        { label: 'Plan de migration approuvé', value: 'G' },
+        { label: 'Stockage Ceph dimensionné', value: 'G' },
+        { label: 'Ressources IT disponibles', value: 'A' },
+        { label: 'Plan de rollback défini', value: 'G' },
+        { label: 'Réseau LACP configuré', value: 'G' }
+      ],
+      meetings: [
+        {
+          id: 1,
+          title: 'Kick-off Projet & Validation DAT',
+          type: 'Comité de Pilotage',
+          date: '2026-12-28',
+          time: '10:00 - 11:30',
+          location: 'Salle Infra / Teams',
+          participants: 'Soufiane Bouchtita, Ayoub BEN MOUSSA, Achraf Oueldelferraga, Yassine Riad',
+          agenda: 'Lancement officiel, validation du DAT et du planning 6 semaines.',
+          status: 'Terminée'
+        },
+        {
+          id: 2,
+          title: 'Atelier Architecture Ceph & LACP',
+          type: 'Atelier',
+          date: '2027-01-05',
+          time: '14:00 - 16:00',
+          location: 'Teams',
+          participants: 'Achraf Oueldelferraga, Ayoub BEN MOUSSA, Yassine Riad',
+          agenda: 'Conception réseau LACP 10GbE, dimensionnement Ceph (12 OSDs HDD 2 To, Size 3 / Min 2).',
+          status: 'Confirmée'
+        },
+        {
+          id: 3,
+          title: 'Point Préparation Physique & IPMI',
+          type: 'Point Technique',
+          date: '2027-01-11',
+          time: '09:30 - 10:30',
+          location: 'Datacenter / Teams',
+          participants: 'Ayoub BEN MOUSSA, Yassine Riad',
+          agenda: 'Vérification câblage, IPMI et état matériel des 3 nœuds Nutanix NX-3360-G6.',
+          status: 'Planifiée'
+        },
+        {
+          id: 4,
+          title: 'Comité Go / No-Go Migration VMs',
+          type: 'Comité de Pilotage',
+          date: '2027-01-20',
+          time: '15:00 - 16:00',
+          location: 'Salle Direction / Teams',
+          participants: 'Direction IT / T-MAN, Soufiane Bouchtita, Achraf Oueldelferraga, Ayoub BEN MOUSSA',
+          agenda: 'Validation santé cluster Proxmox/Ceph, NTP (<50ms) et feu vert migration Veeam / qcow2.',
+          status: 'Planifiée'
+        },
+        {
+          id: 5,
+          title: 'Bilan Mise en Production & Rollback',
+          type: 'Suivi Migration',
+          date: '2027-02-08',
+          time: '11:00 - 12:00',
+          location: 'Salle Infra / Teams',
+          participants: 'Soufiane Bouchtita, Ayoub BEN MOUSSA, Achraf Oueldelferraga, Yassine Riad',
+          agenda: 'Clôture migration, validation période de rollback 7 jours et transfert vers MCO.',
+          status: 'Planifiée'
+        }
+      ],
+      pvs: [
+        {
+          id: 1,
+          date: '2026-12-28',
+          title: 'Kick-off — Migration Nutanix vers Proxmox VE 9.3 + Ceph',
+          participants: 'Soufiane Bouchtita, Ayoub BEN MOUSSA, Achraf Oueldelferraga, Yassine Riad',
+          decisions: [
+            'Validation du périmètre : 3 nœuds NX-3360-G6, 12 OSDs HDD 2 To (Size 3 / Min 2).',
+            'Maintien de l’ancien cluster Nutanix pendant 7 jours pour assurer le rollback.'
+          ],
+          actions: [
+            'Vérifier la synchronisation NTP (<50ms) — Achraf Oueldelferraga — 05/01/2027',
+            'Finaliser l’inventaire IPMI et adressage LACP 10GbE — Ayoub BEN MOUSSA — 11/01/2027'
+          ]
+        }
+      ],
+      vigilance: [
+        {
+          id: 1,
+          title: 'Synchronisation NTP (<50ms)',
+          category: 'Technique',
+          severity: 'Critique',
+          status: 'Ouvert',
+          owner: 'Achraf Oueldelferraga',
+          mitigation: 'Configurer chrony vers le serveur NTP interne et vérifier l’offset sur les 3 nœuds avant création du cluster Ceph.'
+        },
+        {
+          id: 2,
+          title: 'Contrôle LACP 10GbE',
+          category: 'Réseau',
+          severity: 'Élevée',
+          status: 'En cours',
+          owner: 'Ayoub BEN MOUSSA',
+          mitigation: 'Tester l’agrégation bond0 et le basculement des ports sur les switchs cœur de réseau.'
+        },
+        {
+          id: 3,
+          title: 'Rollback 7 jours (Ancien Nutanix)',
+          category: 'Organisation',
+          severity: 'Moyenne',
+          status: 'Ouvert',
+          owner: 'Yassine Riad',
+          mitigation: 'Conserver les sauvegardes Veeam et documenter la procédure de retour arrière rapide.'
+        }
+      ],
+      notes: [
+        {
+          id: 1,
+          title: 'Synchronisation NTP (<50ms)',
+          tag: 'Technique',
+          phase: 'P3',
+          pinned: true,
+          text: 'Vérifier la synchronisation NTP (<50ms) sur les 3 nœuds NX-3360-G6 avant déploiement Ceph.',
+          date: '28/12/2026 09:30'
+        },
+        {
+          id: 2,
+          title: 'Plan de Rollback 7 jours',
+          tag: 'Décision',
+          phase: 'P9',
+          pinned: true,
+          text: 'Maintien de l’ancien cluster Nutanix pendant 7 jours pour assurer le rollback rapide en cas d’incident.',
+          date: '29/12/2026 14:15'
+        },
+        {
+          id: 3,
+          title: 'Rappel IPs IPMI & Console',
+          tag: 'Technique',
+          phase: 'P2',
+          pinned: false,
+          text: 'Centraliser les adresses IP BMC/IPMI et mots de passe de management avant montage ISO Proxmox VE 9.3.',
+          date: '30/12/2026 10:05'
+        },
+        {
+          id: 4,
+          title: 'Contrôle LACP 10GbE',
+          tag: 'Risque',
+          phase: 'P4',
+          pinned: false,
+          text: 'Tester l’agrégation bond0 802.3ad sur les switchs cœur de réseau avant la bascule du trafic Ceph.',
+          date: '30/12/2026 15:20'
+        }
+      ],
+      files: [],
+      phaseDocs: [
+        {
+          id: 1,
+          code: 'P1',
+          title: 'Phase 1 : Étude & Analyse',
+          objective: 'Audit complet de l’existant Nutanix NX-3360-G6, inventaire des VMs et validation du dimensionnement Ceph (12 OSDs HDD 2 To, Size 3 / Min 2).',
+          deliverables: 'DAT validé, matrice des flux réseau, inventaire VMs & dépendances.',
+          checklist: [
+            { id: 101, text: 'Audit Nutanix NX-3360-G6 (CPU, RAM, IOPS)', done: true },
+            { id: 102, text: 'Inventaire complet des VMs et stockage', done: true },
+            { id: 103, text: 'Dimensionnement Ceph (12 OSDs HDD 2 To, Size 3 / Min 2)', done: false },
+            { id: 104, text: 'Validation officielle du DAT', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 2,
+          code: 'P2',
+          title: 'Phase 2 : Préparation Physique & IPMI',
+          objective: 'Contrôle matériel, câblage 10GbE, mise à jour firmware BMC/IPMI et montage de l’ISO Proxmox VE 9.3.',
+          deliverables: 'Plan d’adressage management/IPMI, rapport de conformité hardware.',
+          checklist: [
+            { id: 201, text: 'Vérification câblage réseau 10GbE redondant', done: false },
+            { id: 202, text: 'Mise à jour firmware BMC / IPMI sur les 3 nœuds', done: false },
+            { id: 203, text: 'Validation plan d’adressage management', done: false },
+            { id: 204, text: 'Montage ISO Proxmox VE 9.3 via console virtuelle', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 3,
+          code: 'P3',
+          title: 'Phase 3 : Installation Proxmox VE 9.3',
+          objective: 'Installation de l’OS Proxmox VE 9.3 sur les 3 nœuds, configuration hostname/DNS/NTP (<50ms) et dépôts.',
+          deliverables: '3 nœuds Proxmox VE 9.3 opérationnels et à jour.',
+          checklist: [
+            { id: 301, text: 'Installation Proxmox VE 9.3 sur les 3 nœuds', done: false },
+            { id: 302, text: 'Configuration hostname, DNS et NTP (<50ms)', done: false },
+            { id: 303, text: 'Activation dépôts enterprise / no-subscription & updates', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 4,
+          code: 'P4',
+          title: 'Phase 4 : Réseau LACP & Cluster',
+          objective: 'Configuration bond0 / LACP 802.3ad 10GbE, séparation des VLANs Corosync/Ceph/VM et création du cluster Proxmox HA.',
+          deliverables: 'Fichiers /etc/network/interfaces, cluster quorum 3/3 validé.',
+          checklist: [
+            { id: 401, text: 'Configuration bond0 / LACP 802.3ad 10GbE', done: false },
+            { id: 402, text: 'Création des VLANs Corosync, Ceph et VMs', done: false },
+            { id: 403, text: 'Création du cluster Proxmox HA et vérification quorum', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 5,
+          code: 'P5',
+          title: 'Phase 5 : Déploiement Ceph & KVM',
+          objective: 'Installation de Ceph, déploiement des MON/MGR, ajout des 12 OSDs HDD 2 To et création du pool RBD (Size 3 / Min 2).',
+          deliverables: 'Cluster Ceph HEALTH_OK, pool RBD prêt pour la production.',
+          checklist: [
+            { id: 501, text: 'Installation packages Ceph sur les 3 nœuds', done: false },
+            { id: 502, text: 'Déploiement des services MON et MGR', done: false },
+            { id: 503, text: 'Ajout des 12 OSDs HDD 2 To', done: false },
+            { id: 504, text: 'Création pool RBD (Size 3 / Min 2) et contrôle HEALTH_OK', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 6,
+          code: 'P6',
+          title: 'Phase 6 : Migration des VMs',
+          objective: 'Backup Veeam préalable, conversion/import qcow2/raw, migration à chaud des VMs critiques et validation des services.',
+          deliverables: 'Tableau de suivi des VMs migrées, PV de validation applicative.',
+          checklist: [
+            { id: 601, text: 'Sauvegarde complète Veeam avant bascule', done: false },
+            { id: 602, text: 'Conversion et import des disques qcow2 / raw', done: false },
+            { id: 603, text: 'Migration à chaud des VMs critiques', done: false },
+            { id: 604, text: 'Validation fonctionnelle des services métiers', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 7,
+          code: 'P7',
+          title: 'Phase 7 : Tests de Validation & HA',
+          objective: 'Exécution des tests de failover HA (arrêt d’un nœud), benchmark I/O Ceph et validation des sauvegardes.',
+          deliverables: 'Rapport de tests HA & performances I/O Ceph.',
+          checklist: [
+            { id: 701, text: 'Test failover HA (simulation arrêt d’un nœud)', done: false },
+            { id: 702, text: 'Benchmark I/O Ceph (latence, débit lecture/écriture)', done: false },
+            { id: 703, text: 'Validation réseau redondant et plan de sauvegardes', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 8,
+          code: 'P8',
+          title: 'Phase 8 : Réplication Inter-Sites',
+          objective: 'Configuration de la réplication ZFS/Ceph mirroring ou Proxmox Backup Server (PBS) inter-sites et test de restauration.',
+          deliverables: 'Politique de réplication active, compte-rendu de test PRA.',
+          checklist: [
+            { id: 801, text: 'Configuration ZFS/Ceph mirroring ou PBS inter-sites', done: false },
+            { id: 802, text: 'Vérification première synchronisation complète', done: false },
+            { id: 803, text: 'Test de restauration de VM depuis le site secondaire', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 9,
+          code: 'P9',
+          title: 'Phase 9 : Mise en Production & Rollback',
+          objective: 'Bascule DNS/utilisateurs, activation du monitoring et maintien de l’ancien Nutanix 7 jours pour assurer le rollback.',
+          deliverables: 'PV de mise en production, dossier d’exploitation (DEX).',
+          checklist: [
+            { id: 901, text: 'Bascule DNS et ouverture aux utilisateurs', done: false },
+            { id: 902, text: 'Activation supervision / alertes Proxmox & Ceph', done: false },
+            { id: 903, text: 'Maintien ancien cluster Nutanix (fenêtre rollback 7 jours)', done: false }
+          ],
+          files: []
+        }
+      ],
+      team: [
+        {
+          id: 1,
+          name: 'Soufiane Bouchtita',
+          role: 'Directeur Infrastructures IT — T-MAN',
+          raci: 'A',
+          status: 'Disponible',
+          scope: 'Sponsor / Supervision générale / Décision / Validation'
+        },
+        {
+          id: 2,
+          name: 'Ayoub BEN MOUSSA',
+          role: 'Réalisateur — Exécution complète du projet',
+          raci: 'R',
+          status: 'Disponible',
+          scope: 'Réalisation complète de bout en bout (P1–P9) : Étude, IPMI, Proxmox VE 9.3, LACP, Ceph, Migration, Tests, Réplication & Prod'
+        },
+        {
+          id: 3,
+          name: 'Achraf Oueldelferraga',
+          role: 'IT Infrastructure and Cloud Engineer',
+          raci: 'R',
+          status: 'Disponible',
+          scope: 'Supervision projet, architecture, validation des normes techniques & Nutanix'
+        },
+        {
+          id: 4,
+          name: 'Yassine Riad',
+          role: 'Ingénieur Systèmes et Workplace',
+          raci: 'C',
+          status: 'Occupé',
+          scope: 'Supervision opérationnelle (nœuds Nutanix G6, accès BMC/OS, système stockage, appui terrain)'
+        }
+      ]
+    };
+
+    // Safe Storage Wrapper (in-memory fallback if localStorage is blocked)
+    function cloneDefaults() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function loadState() {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              meta: { ...cloneDefaults().meta, ...(parsed.meta || {}) },
+              rag: Array.isArray(parsed.rag) ? parsed.rag : cloneDefaults().rag,
+              phases: Array.isArray(parsed.phases) ? parsed.phases : cloneDefaults().phases,
+              pmo: Array.isArray(parsed.pmo) ? parsed.pmo : cloneDefaults().pmo,
+              meetings: Array.isArray(parsed.meetings) ? parsed.meetings : cloneDefaults().meetings,
+              pvs: Array.isArray(parsed.pvs) ? parsed.pvs : cloneDefaults().pvs,
+              vigilance: Array.isArray(parsed.vigilance) ? parsed.vigilance : cloneDefaults().vigilance,
+              notes: Array.isArray(parsed.notes) ? parsed.notes : cloneDefaults().notes,
+              files: Array.isArray(parsed.files) ? parsed.files : [],
+              phaseDocs: Array.isArray(parsed.phaseDocs) && parsed.phaseDocs.length ? parsed.phaseDocs : cloneDefaults().phaseDocs,
+              team: Array.isArray(parsed.team) && parsed.team.length ? parsed.team : cloneDefaults().team
+            };
+          }
+        }
+      } catch (e) {
+        usingLocalStorage = false;
+      }
+      return memoryFallback ? JSON.parse(JSON.stringify(memoryFallback)) : cloneDefaults();
+    }
+
+    function saveState() {
+      memoryFallback = JSON.parse(JSON.stringify(state));
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          usingLocalStorage = true;
+        }
+      } catch (e) {
+        usingLocalStorage = false;
+      }
+
+      const indicator = document.getElementById('save-indicator');
+      if (indicator) {
+        indicator.classList.remove('opacity-0');
+        indicator.classList.add('opacity-100');
+        clearTimeout(saveBadgeTimer);
+        saveBadgeTimer = setTimeout(() => {
+          indicator.classList.remove('opacity-100');
+          indicator.classList.add('opacity-0');
+        }, 1800);
+      }
+
+      const storageEl = document.getElementById('storage-mode-label');
+      if (storageEl) {
+        storageEl.textContent = usingLocalStorage
+          ? 'Sauvegarde locale active (localStorage)'
+          : 'Mode mémoire active (localStorage restreint — utilisez Exporter JSON)';
+      }
+    }
+
+    let state = loadState();
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function nextRAG(v) {
+      return v === 'G' ? 'A' : v === 'A' ? 'R' : 'G';
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '';
+      const parts = iso.split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+    }
+
+    // Tab Navigation
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById(`view-${tabId}`);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('nav-tab-active', btn.dataset.tab === tabId);
+      });
+    }
+
+    function updateNavBadges() {
+      document.getElementById('badge-meetings').textContent = state.meetings.length;
+      document.getElementById('badge-pvs').textContent = state.pvs.length;
+      const openVig = state.vigilance.filter(v => v.status !== 'Résolu').length;
+      const vigBadge = document.getElementById('badge-vigilance');
+      vigBadge.textContent = openVig;
+      vigBadge.className = 'ml-1 px-1.5 py-0.5 text-[10px] rounded-full font-semibold ' +
+        (openVig > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+      const phaseFilesCount = (state.phaseDocs || []).reduce((sum, pd) => sum + (pd.files ? pd.files.length : 0), 0);
+      document.getElementById('badge-docs').textContent = state.notes.length + state.files.length + phaseFilesCount;
+      const notesBadge = document.getElementById('badge-notes');
+      if (notesBadge) notesBadge.textContent = state.notes.length;
+      const teamBadge = document.getElementById('badge-team');
+      if (teamBadge) teamBadge.textContent = (state.team || []).length;
+    }
+
+    // Metadata updates
+    function updateMeta(key, value) {
+      state.meta[key] = value.trim();
+      saveState();
+      renderAll();
+    }
+
+    function cyclePriority() {
+      if (isPresentation) return;
+      const list = ['Élevée', 'Moyenne', 'Faible'];
+      state.meta.priorite = list[(list.indexOf(state.meta.priorite) + 1) % list.length];
+      saveState();
+      renderAll();
+    }
+
+    // RAG & PMO toggles
+    function toggleRAG(idx) {
+      if (isPresentation) return;
+      state.rag[idx].value = nextRAG(state.rag[idx].value);
+      saveState();
+      renderAll();
+    }
+
+    function togglePMO(idx) {
+      if (isPresentation) return;
+      state.pmo[idx].value = nextRAG(state.pmo[idx].value);
+      saveState();
+      renderAll();
+    }
+
+    // Presentation mode
+    function togglePresentation() {
+      isPresentation = !isPresentation;
+      document.getElementById('dashboardRoot').classList.toggle('presentation-mode', isPresentation);
+      const btn = document.getElementById('btnPresentation');
+      btn.textContent = isPresentation ? 'Quitter Présentation' : 'Mode Présentation';
+      btn.classList.toggle('bg-amber-100', isPresentation);
+      btn.classList.toggle('border-amber-400', isPresentation);
+      btn.classList.toggle('text-amber-900', isPresentation);
+    }
+
+    // Phase Modal
+    function openPhaseModal(id) {
+      if (isPresentation) return;
+      const p = state.phases.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('editPhaseId').value = p.id;
+      document.getElementById('modalTitle').textContent = `Modifier ${p.code}`;
+      document.getElementById('editName').value = p.name;
+      document.getElementById('editDebutStr').value = p.debutStr;
+      document.getElementById('editDuree').value = p.duree;
+      document.getElementById('editFinStr').value = p.finStr;
+      document.getElementById('editStartDay').value = p.startDay;
+      document.getElementById('editEndDay').value = p.endDay;
+      document.getElementById('editStatus').value = p.status;
+      document.getElementById('editColor').value = p.color;
+
+      const m = document.getElementById('phaseModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal() {
+      const m = document.getElementById('phaseModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function syncColorWithStatus() {
+      const status = document.getElementById('editStatus').value;
+      const color = document.getElementById('editColor');
+      if (status === 'Terminé') color.value = 'bar-green';
+      else if (status === 'En cours') color.value = 'bar-blue';
+      else color.value = 'bar-orange';
+    }
+
+    function syncEndDayFromDuree() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      document.getElementById('editEndDay').value = Math.min(30, startDay + duree - 1);
+    }
+
+    function syncDureeFromDays() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const endDay = Math.max(startDay, Math.min(30, Number(document.getElementById('editEndDay').value) || startDay));
+      document.getElementById('editDuree').value = endDay - startDay + 1;
+    }
+
+    function savePhase(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('editPhaseId').value);
+      const p = state.phases.find(x => x.id === id);
+      if (!p) return;
+
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value)));
+      const endDay = Math.max(startDay, Math.min(30, Number(document.getElementById('editEndDay').value)));
+
+      p.name = document.getElementById('editName').value.trim();
+      p.debutStr = document.getElementById('editDebutStr').value.trim();
+      p.duree = Math.max(1, Number(document.getElementById('editDuree').value));
+      p.finStr = document.getElementById('editFinStr').value.trim();
+      p.startDay = startDay;
+      p.endDay = endDay;
+      p.status = document.getElementById('editStatus').value;
+      p.color = document.getElementById('editColor').value;
+
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`${p.code} mise à jour`);
+    }
+
+    // Meetings CRUD
+    function addMeeting(e) {
+      e.preventDefault();
+      state.meetings.push({
+        id: Date.now(),
+        title: document.getElementById('mtgTitle').value.trim(),
+        type: document.getElementById('mtgType').value,
+        date: document.getElementById('mtgDate').value,
+        time: document.getElementById('mtgTime').value.trim(),
+        location: document.getElementById('mtgLocation').value.trim() || 'Teams',
+        participants: document.getElementById('mtgParticipants').value.trim(),
+        agenda: document.getElementById('mtgAgenda').value.trim(),
+        status: 'Planifiée'
+      });
+      state.meetings.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      e.target.reset();
+      saveState();
+      renderAll();
+      showToast('Réunion planifiée');
+    }
+
+    function cycleMeetingStatus(id) {
+      if (isPresentation) return;
+      const item = state.meetings.find(m => m.id === id);
+      if (!item) return;
+      const order = ['Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
+      item.status = order[(order.indexOf(item.status) + 1) % order.length];
+      saveState();
+      renderAll();
+    }
+
+    function deleteMeeting(id) {
+      state.meetings = state.meetings.filter(m => m.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function setMeetingFilter(status) {
+      activeMeetingFilter = status;
+      renderMeetings();
+    }
+
+    function exportMeetingToPV(id) {
+      const m = state.meetings.find(x => x.id === id);
+      if (!m) return;
+      switchTab('pvs');
+      const form = document.getElementById('pvForm');
+      form.classList.remove('hidden');
+      document.getElementById('pvDate').value = m.date || new Date().toISOString().split('T')[0];
+      document.getElementById('pvTitle').value = `${m.title} (${m.type})`;
+      document.getElementById('pvParticipants').value = m.participants || '';
+      document.getElementById('pvDecisions').value = m.agenda ? `Point abordé : ${m.agenda}\n` : '';
+      document.getElementById('pvActions').value = '';
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('Brouillon PV pré-rempli depuis la réunion');
+    }
+
+    // PV CRUD
+    function togglePVForm() {
+      const form = document.getElementById('pvForm');
+      form.classList.toggle('hidden');
+      if (!form.classList.contains('hidden') && !document.getElementById('pvDate').value) {
+        document.getElementById('pvDate').value = new Date().toISOString().split('T')[0];
+      }
+    }
+
+    function addPV(e) {
+      e.preventDefault();
+      const toLines = str => str.split('\n').map(s => s.trim()).filter(Boolean);
+      state.pvs.unshift({
+        id: Date.now(),
+        date: document.getElementById('pvDate').value,
+        title: document.getElementById('pvTitle').value.trim(),
+        participants: document.getElementById('pvParticipants').value.trim(),
+        decisions: toLines(document.getElementById('pvDecisions').value),
+        actions: toLines(document.getElementById('pvActions').value)
+      });
+      e.target.reset();
+      togglePVForm();
+      saveState();
+      renderAll();
+      showToast('PV de réunion enregistré');
+    }
+
+    function deletePV(id) {
+      state.pvs = state.pvs.filter(p => p.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Vigilance CRUD
+    function addVigilance(e) {
+      e.preventDefault();
+      state.vigilance.unshift({
+        id: Date.now(),
+        title: document.getElementById('vigTitle').value.trim(),
+        category: document.getElementById('vigCat').value,
+        severity: document.getElementById('vigSeverity').value,
+        status: 'Ouvert',
+        owner: document.getElementById('vigOwner').value.trim() || 'Non assigné',
+        mitigation: document.getElementById('vigMitigation').value.trim()
+      });
+      e.target.reset();
+      saveState();
+      renderAll();
+      showToast('Point de vigilance ajouté');
+    }
+
+    function cycleVigStatus(id) {
+      if (isPresentation) return;
+      const item = state.vigilance.find(v => v.id === id);
+      if (!item) return;
+      const order = ['Ouvert', 'En cours', 'Résolu'];
+      item.status = order[(order.indexOf(item.status) + 1) % order.length];
+      saveState();
+      renderAll();
+    }
+
+    function deleteVigilance(id) {
+      state.vigilance = state.vigilance.filter(v => v.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Notes CRUD
+    function formatNowFR() {
+      const now = new Date();
+      return now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addNote(e) {
+      e.preventDefault();
+      const textEl = document.getElementById('noteText');
+      const tag = document.getElementById('noteTag').value;
+      const text = textEl.value.trim();
+      if (!text) return;
+      state.notes.unshift({
+        id: Date.now(),
+        title: `Note ${tag}`,
+        tag,
+        phase: '',
+        pinned: false,
+        text,
+        date: formatNowFR()
+      });
+      textEl.value = '';
+      saveState();
+      renderAll();
+      showToast('Note ajoutée');
+    }
+
+    function addQuickDashboardNote(e) {
+      e.preventDefault();
+      const textEl = document.getElementById('quickNoteText');
+      const tag = document.getElementById('quickNoteTag').value;
+      const phase = document.getElementById('quickNotePhase').value;
+      const text = textEl.value.trim();
+      if (!text) return;
+      state.notes.unshift({
+        id: Date.now(),
+        title: phase ? `Rappel ${phase}` : `Note ${tag}`,
+        tag,
+        phase,
+        pinned: false,
+        text,
+        date: formatNowFR()
+      });
+      textEl.value = '';
+      saveState();
+      renderAll();
+      showToast('Note rapide ajoutée');
+    }
+
+    function addWorkspaceNote(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('wsNoteTitle');
+      const textEl = document.getElementById('wsNoteText');
+      const tag = document.getElementById('wsNoteTag').value;
+      const phase = document.getElementById('wsNotePhase').value;
+      const pinned = document.getElementById('wsNotePinned').checked;
+      state.notes.unshift({
+        id: Date.now(),
+        title: titleEl.value.trim(),
+        tag,
+        phase,
+        pinned,
+        text: textEl.value.trim(),
+        date: formatNowFR()
+      });
+      titleEl.value = '';
+      textEl.value = '';
+      document.getElementById('wsNotePinned').checked = false;
+      saveState();
+      renderAll();
+      showToast('Note ajoutée à l’espace Notes');
+    }
+
+    function toggleNotePin(id) {
+      const n = state.notes.find(x => x.id === id);
+      if (!n) return;
+      n.pinned = !n.pinned;
+      saveState();
+      renderAll();
+      showToast(n.pinned ? 'Note épinglée en haut' : 'Note désépinglée');
+    }
+
+    function updateNoteField(id, field, value) {
+      const n = state.notes.find(x => x.id === id);
+      if (!n) return;
+      n[field] = value.trim();
+      saveState();
+    }
+
+    function deleteNote(id) {
+      state.notes = state.notes.filter(n => n.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function setNoteFilter(tag) {
+      activeNoteFilter = tag;
+      renderNotes();
+    }
+
+    function setWsNoteTag(tag) {
+      activeWsNoteTag = tag;
+      renderNotesWorkspace();
+    }
+
+    function setWsNotePhase(phase) {
+      activeWsNotePhase = phase;
+      renderNotesWorkspace();
+    }
+
+    // File Upload / Attachments
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' o';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' Ko';
+      return (bytes / 1048576).toFixed(1) + ' Mo';
+    }
+
+    function handleFiles(fileList) {
+      Array.from(fileList).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.files.unshift({
+            id: Date.now() + Math.random(),
+            name: file.name,
+            size: formatBytes(file.size),
+            date: new Date().toLocaleDateString('fr-FR'),
+            dataUrl: ev.target.result
+          });
+          saveState();
+          renderAll();
+          showToast(`Fichier « ${file.name} » importé`);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function deleteFile(id) {
+      state.files = state.files.filter(f => f.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Documentation par Phase CRUD
+    function setPhaseDocFilter(code) {
+      activePhaseDocFilter = code;
+      renderPhaseDocs();
+    }
+
+    function updatePhaseDocField(phaseId, field, value) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd[field] = value.trim();
+      saveState();
+    }
+
+    function togglePhaseCheck(phaseId, checkId) {
+      if (isPresentation) return;
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      const item = pd.checklist.find(c => c.id === checkId);
+      if (!item) return;
+      item.done = !item.done;
+      saveState();
+      renderPhaseDocs();
+    }
+
+    function addPhaseCheck(e, phaseId) {
+      e.preventDefault();
+      const input = document.getElementById(`phase-check-input-${phaseId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd.checklist.push({ id: Date.now(), text, done: false });
+      input.value = '';
+      saveState();
+      renderPhaseDocs();
+      showToast(`Tâche ajoutée à ${pd.code}`);
+    }
+
+    function deletePhaseCheck(phaseId, checkId) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd.checklist = pd.checklist.filter(c => c.id !== checkId);
+      saveState();
+      renderPhaseDocs();
+    }
+
+    function handlePhaseFiles(fileList, phaseId) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      Array.from(fileList).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          pd.files.unshift({
+            id: Date.now() + Math.random(),
+            name: file.name,
+            size: formatBytes(file.size),
+            date: new Date().toLocaleDateString('fr-FR'),
+            dataUrl: ev.target.result
+          });
+          saveState();
+          renderPhaseDocs();
+          updateNavBadges();
+          showToast(`Fichier « ${file.name} » ajouté à ${pd.code}`);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function deletePhaseFile(phaseId, fileId) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd.files = pd.files.filter(f => f.id !== fileId);
+      saveState();
+      renderPhaseDocs();
+      updateNavBadges();
+    }
+
+    // Team CRUD
+    function addTeamMember(e) {
+      e.preventDefault();
+      if (!state.team) state.team = [];
+      state.team.push({
+        id: Date.now(),
+        name: document.getElementById('tmName').value.trim(),
+        role: document.getElementById('tmRole').value.trim(),
+        status: document.getElementById('tmStatus').value,
+        scope: document.getElementById('tmScope').value.trim()
+      });
+      e.target.reset();
+      saveState();
+      renderAll();
+      showToast('Membre ajouté à l’équipe');
+    }
+
+    function cycleTeamStatus(id) {
+      if (isPresentation) return;
+      const m = (state.team || []).find(x => x.id === id);
+      if (!m) return;
+      const order = ['Disponible', 'Occupé', 'Absent'];
+      m.status = order[(order.indexOf(m.status) + 1) % order.length];
+      saveState();
+      renderTeam();
+    }
+
+    function deleteTeamMember(id) {
+      state.team = (state.team || []).filter(x => x.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pmo_nutanix_proxmox_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export JSON téléchargé');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !parsed.phases || !parsed.rag) throw new Error('Format invalide');
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast('Données importées avec succès');
+        } catch (err) {
+          showToast('Erreur : fichier JSON invalide');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      state = cloneDefaults();
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Données réinitialisées');
+    }
+
+    // Render Functions
+    function renderMeta() {
+      document.getElementById('meta-nom').innerText = state.meta.nom;
+      document.getElementById('meta-directeur').innerText = state.meta.directeur;
+      document.getElementById('meta-debut').innerText = state.meta.debut;
+      document.getElementById('meta-fin').innerText = state.meta.fin;
+      document.getElementById('meta-realise').innerText = state.meta.realise;
+      document.getElementById('meta-sponsor').innerText = state.meta.sponsor;
+      document.getElementById('meta-supervision').innerText = state.meta.supervision;
+      document.getElementById('statutActuelText').innerText = state.meta.statutActuelText;
+
+      const prioEl = document.getElementById('meta-priorite');
+      const prioCell = document.getElementById('meta-priorite-cell');
+      prioEl.innerText = state.meta.priorite;
+      const prioStyle =
+        state.meta.priorite === 'Élevée' ? 'bg-red-200 text-red-950' :
+        state.meta.priorite === 'Moyenne' ? 'bg-amber-200 text-amber-950' :
+        'bg-emerald-200 text-emerald-950';
+      if (prioCell) prioCell.className = 'p-0 border-r border-slate-300 w-[8%] ' + prioStyle.split(' ')[0];
+      prioEl.className = 'w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center ' + prioStyle;
+    }
+
+    function renderRAG() {
+      document.getElementById('ragBar').innerHTML = state.rag.map((item, i) => `
+        <button type="button" onclick="toggleRAG(${i})" title="Cliquer pour changer G / A / R"
+                class="rounded-md border border-slate-300 overflow-hidden text-center shadow-sm hover:opacity-90 transition cursor-pointer">
+          <div class="corp-header text-[10px] font-semibold py-1 px-1 truncate">${escapeHTML(item.label)}</div>
+          <div class="rag-${item.value} text-sm font-bold py-1.5">${item.value}</div>
+        </button>
+      `).join('');
+    }
+
+    function renderGantt() {
+      const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'];
+      const TODAY_DAY = 3; // 30/12/2026 = J3
+      const thead = document.querySelector('#ganttBody').closest('table').querySelector('thead');
+      let weekRow = `
+        <tr class="corp-header text-white text-[11px]">
+          <th rowspan="2" class="border border-slate-400/50 px-3 py-2 text-left min-w-[230px]">Phases / Jalons du Projet</th>
+          <th rowspan="2" class="border border-slate-400/50 px-2 py-2 w-[60px]">Début</th>
+          <th rowspan="2" class="border border-slate-400/50 px-2 py-2 w-[65px]">Durée (j)</th>
+          <th rowspan="2" class="border border-slate-400/50 px-2 py-2 w-[60px]">Fin</th>
+      `;
+      for (let w = 1; w <= 6; w++) {
+        weekRow += `<th colspan="5" class="border border-slate-400/50 py-1.5 px-1 text-center font-bold">Semaine ${w}</th>`;
+      }
+      weekRow += `</tr>`;
+
+      let dayRow = `<tr class="bg-slate-100 text-slate-700">`;
+      for (let d = 1; d <= 30; d++) {
+        const isToday = d === TODAY_DAY;
+        dayRow += `<th class="border border-slate-300 py-1 px-0.5 text-[10px] w-[28px] min-w-[28px] font-semibold ${isToday ? 'bg-amber-200 text-amber-950 ring-1 ring-inset ring-amber-400' : ''}">${days[(d - 1) % 5]}<br><span class="${isToday ? 'text-amber-900 font-bold' : 'text-slate-500 font-normal'}">J${d}</span></th>`;
+      }
+      dayRow += `</tr>`;
+
+      thead.innerHTML = weekRow + dayRow;
+
+      document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
+        let cells = '';
+        for (let d = 1; d <= 30; d++) {
+          if (d === p.startDay) {
+            const span = p.endDay - p.startDay + 1;
+            cells += `<td colspan="${span}" class="border border-slate-200 p-0.5">
+              <div class="${p.color} gantt-bar text-white font-semibold rounded-sm px-1.5 py-1 flex items-center justify-between text-[10px] leading-none shadow-sm">
+                <span>${escapeHTML(p.code)}</span><span>&#9656;</span>
+              </div>
+            </td>`;
+            d = p.endDay;
+          } else {
+            cells += `<td class="border border-slate-200"></td>`;
+          }
+        }
+        return `
+          <tr onclick="openPhaseModal(${p.id})" class="hover:bg-blue-50/60 cursor-pointer transition">
+            <td class="border border-slate-200 px-3 py-1.5 font-medium text-slate-800 ${p.status === 'En cours' ? 'bg-amber-50' : ''}">${escapeHTML(p.name)}</td>
+            <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.debutStr)}</td>
+            <td class="border border-slate-200 px-1.5 py-1.5 text-center font-semibold text-slate-800">${p.duree}</td>
+            <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.finStr)}</td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+
+      const done = state.phases.filter(p => p.status === 'Terminé').length;
+      document.getElementById('realisationsCounter').innerText = `${done}/${state.phases.length} phases terminées`;
+    }
+
+    function renderPMO() {
+      document.getElementById('pmoList').innerHTML = state.pmo.map((item, i) => `
+        <div class="flex items-center justify-between px-3 py-1.5 hover:bg-slate-50">
+          <span class="text-slate-700 pr-2">${escapeHTML(item.label)}</span>
+          <button type="button" onclick="togglePMO(${i})" title="Cliquer pour changer G / A / R"
+                  class="rag-${item.value} w-7 h-6 rounded text-xs font-bold flex items-center justify-center shrink-0 hover:opacity-90 transition cursor-pointer">${item.value}</button>
+        </div>
+      `).join('');
+    }
+
+    function renderMeetings() {
+      const total = state.meetings.length;
+      const upcoming = state.meetings.filter(m => m.status === 'Planifiée' || m.status === 'Confirmée').length;
+      const completed = state.meetings.filter(m => m.status === 'Terminée').length;
+
+      document.getElementById('meetingStats').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${total} Total</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${upcoming} Planifiées / Confirmées</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${completed} Terminées</span>
+      `;
+
+      document.getElementById('meetingKPIs').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-slate-500 font-medium">Total des réunions</div>
+            <div class="text-xl font-bold text-[#1E4D6B] mt-0.5">${total}</div>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-slate-100 text-[#1B5E7B] flex items-center justify-center font-bold text-xs">ALL</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-slate-500 font-medium">Planifiées / Confirmées</div>
+            <div class="text-xl font-bold text-sky-700 mt-0.5">${upcoming}</div>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center font-bold text-xs">ON</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-slate-500 font-medium">Terminées</div>
+            <div class="text-xl font-bold text-emerald-700 mt-0.5">${completed}</div>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">OK</span>
+        </div>
+      `;
+
+      const filters = ['Toutes', 'Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
+      document.getElementById('meetingFilters').innerHTML = filters.map(f => `
+        <button type="button" onclick="setMeetingFilter('${f}')"
+                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeMeetingFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+          ${f}
+        </button>
+      `).join('');
+
+      const filtered = activeMeetingFilter === 'Toutes'
+        ? state.meetings
+        : state.meetings.filter(m => m.status === activeMeetingFilter);
+
+      const typeColors = {
+        'Comité de Pilotage': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'Point Technique': 'bg-sky-100 text-sky-800 border-sky-200',
+        'Atelier': 'bg-purple-100 text-purple-800 border-purple-200',
+        'Suivi Migration': 'bg-amber-100 text-amber-800 border-amber-200'
+      };
+      const statusColors = {
+        Planifiée: 'bg-sky-500 text-white hover:bg-sky-600',
+        Confirmée: 'bg-blue-700 text-white hover:bg-blue-800',
+        Terminée: 'bg-emerald-600 text-white hover:bg-emerald-700',
+        Reportée: 'bg-amber-500 text-white hover:bg-amber-600'
+      };
+
+      const body = document.getElementById('meetingsBody');
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucune réunion trouvée pour ce filtre.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = filtered.map(m => `
+        <tr class="hover:bg-slate-50 transition ${m.status === 'Terminée' ? 'opacity-75' : ''}">
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <div class="font-bold text-[#1E4D6B]">${formatDisplayDate(m.date)}</div>
+            <div class="text-[10px] text-slate-500">${escapeHTML(m.time)}</div>
+          </td>
+          <td class="px-3 py-2.5">
+            <div class="font-semibold text-slate-800">${escapeHTML(m.title)}</div>
+            ${m.agenda ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHTML(m.agenda)}</div>` : ''}
+          </td>
+          <td class="px-3 py-2.5">
+            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${typeColors[m.type] || 'bg-slate-100 text-slate-700 border-slate-200'}">
+              ${escapeHTML(m.type)}
+            </span>
+          </td>
+          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(m.location)}</td>
+          <td class="px-3 py-2.5 text-slate-600 text-[11px] leading-snug">${escapeHTML(m.participants)}</td>
+          <td class="px-3 py-2.5 text-center">
+            <button type="button" onclick="cycleMeetingStatus(${m.id})" title="Cliquer pour changer le statut"
+                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[m.status] || statusColors.Planifiée}">
+              ${escapeHTML(m.status)}
+            </button>
+          </td>
+          <td class="px-3 py-2.5 text-center no-print">
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" onclick="exportMeetingToPV(${m.id})" title="Créer un brouillon de PV"
+                      class="edit-only px-2 py-1 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-slate-700 text-[10px] font-semibold transition cursor-pointer">
+                &rarr; Créer PV
+              </button>
+              <button type="button" onclick="deleteMeeting(${m.id})" title="Supprimer"
+                      class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPVs() {
+      const q = (document.getElementById('pvSearch').value || '').toLowerCase().trim();
+      const filtered = state.pvs.filter(p =>
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.participants.toLowerCase().includes(q) ||
+        p.decisions.join(' ').toLowerCase().includes(q) ||
+        p.actions.join(' ').toLowerCase().includes(q)
+      );
+
+      const list = document.getElementById('pvList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="bg-white border border-slate-200 rounded-lg p-6 text-center text-slate-400 italic">Aucun PV de réunion trouvé.</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(p => `
+        <article class="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden text-xs">
+          <div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${formatDisplayDate(p.date)}</span>
+                <h3 class="font-bold text-[#1E4D6B] text-sm">${escapeHTML(p.title)}</h3>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-1"><strong>Participants :</strong> ${escapeHTML(p.participants)}</p>
+            </div>
+            <button type="button" onclick="deletePV(${p.id})" title="Supprimer ce PV"
+                    class="edit-only px-2.5 py-1 rounded border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold cursor-pointer no-print">
+              Supprimer
+            </button>
+          </div>
+          <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Décisions clés</h4>
+              <ul class="space-y-1 list-disc list-inside text-slate-700">
+                ${p.decisions.map(d => `<li>${escapeHTML(d)}</li>`).join('')}
+              </ul>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Plan d'actions</h4>
+              <ul class="space-y-1 list-disc list-inside text-slate-700">
+                ${p.actions.map(a => `<li>${escapeHTML(a)}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderVigilance() {
+      const openCount = state.vigilance.filter(v => v.status === 'Ouvert').length;
+      const inProgCount = state.vigilance.filter(v => v.status === 'En cours').length;
+      const resolvedCount = state.vigilance.filter(v => v.status === 'Résolu').length;
+
+      document.getElementById('vigilanceStats').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${openCount} Ouvert(s)</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${inProgCount} En cours</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${resolvedCount} Résolu(s)</span>
+      `;
+
+      const sevColors = {
+        Critique: 'bg-red-100 text-red-800 border-red-300',
+        Élevée: 'bg-orange-100 text-orange-800 border-orange-300',
+        Moyenne: 'bg-amber-100 text-amber-800 border-amber-300',
+        Faible: 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      };
+      const statusColors = {
+        Ouvert: 'bg-red-500 text-white hover:bg-red-600',
+        'En cours': 'bg-amber-500 text-white hover:bg-amber-600',
+        Résolu: 'bg-emerald-600 text-white hover:bg-emerald-700'
+      };
+
+      const body = document.getElementById('vigilanceBody');
+      if (!state.vigilance.length) {
+        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucun point de vigilance enregistré.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = state.vigilance.map(v => `
+        <tr class="hover:bg-slate-50 transition ${v.status === 'Résolu' ? 'opacity-65' : ''}">
+          <td class="px-3 py-2.5 font-semibold text-slate-800">${escapeHTML(v.title)}</td>
+          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.category)}</td>
+          <td class="px-3 py-2.5 text-center">
+            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${sevColors[v.severity] || sevColors.Moyenne}">${escapeHTML(v.severity)}</span>
+          </td>
+          <td class="px-3 py-2.5 text-center">
+            <button type="button" onclick="cycleVigStatus(${v.id})" title="Cliquer pour changer le statut"
+                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[v.status] || statusColors.Ouvert}">
+              ${escapeHTML(v.status)}
+            </button>
+          </td>
+          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(v.owner)}</td>
+          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.mitigation)}</td>
+          <td class="px-2 py-2.5 text-center edit-only">
+            <button type="button" onclick="deleteVigilance(${v.id})" title="Supprimer"
+                    class="text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderNotes() {
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      document.getElementById('noteFilters').innerHTML = tags.map(t => `
+        <button type="button" onclick="setNoteFilter('${t}')"
+                class="px-2 py-0.5 rounded transition cursor-pointer ${activeNoteFilter === t ? 'bg-white text-[#1B5E7B] font-semibold' : 'bg-white/20 text-white hover:bg-white/30'}">
+          ${t}
+        </button>
+      `).join('');
+
+      const filtered = activeNoteFilter === 'Tous' ? state.notes : state.notes.filter(n => n.tag === activeNoteFilter);
+      const list = document.getElementById('notesList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="text-slate-400 italic py-4 text-center">Aucune note pour ce filtre.</div>';
+        return;
+      }
+      const badgeColors = {
+        Technique: 'bg-blue-100 text-blue-800',
+        Risque: 'bg-red-100 text-red-800',
+        Décision: 'bg-emerald-100 text-emerald-800',
+        Réunion: 'bg-amber-100 text-amber-800',
+        Idée: 'bg-purple-100 text-purple-800'
+      };
+      list.innerHTML = filtered.map(n => `
+        <div class="bg-white border border-slate-200 rounded-md p-2.5 flex items-start justify-between gap-2 shadow-sm">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${n.pinned ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Épinglée</span>' : ''}
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700'}">${escapeHTML(n.tag)}</span>
+              ${n.phase ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-[#1E4D6B]">${escapeHTML(n.phase)}</span>` : ''}
+              <span class="text-[10px] text-slate-400">${escapeHTML(n.date)}</span>
+            </div>
+            ${n.title ? `<div class="font-semibold text-slate-800 text-[11px]">${escapeHTML(n.title)}</div>` : ''}
+            <p class="text-slate-700 leading-snug">${escapeHTML(n.text)}</p>
+          </div>
+          <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
+                  class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function renderNotesWorkspace() {
+      const notes = state.notes || [];
+      const pinnedCount = notes.filter(n => n.pinned).length;
+      const techCount = notes.filter(n => n.tag === 'Technique').length;
+      const riskCount = notes.filter(n => n.tag === 'Risque').length;
+
+      const statsEl = document.getElementById('notesWorkspaceStats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${notes.length} Total</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${pinnedCount} Épinglée(s)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${techCount} Technique</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${riskCount} Risque</span>
+        `;
+      }
+
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      document.getElementById('wsNoteTagFilters').innerHTML = tags.map(t => `
+        <button type="button" onclick="setWsNoteTag('${t}')"
+                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeWsNoteTag === t ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+          ${t}
+        </button>
+      `).join('');
+
+      const phases = ['Toutes', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'];
+      document.getElementById('wsNotePhaseFilters').innerHTML = phases.map(p => `
+        <button type="button" onclick="setWsNotePhase('${p}')"
+                class="px-2 py-0.5 rounded border text-[10px] font-semibold transition cursor-pointer ${activeWsNotePhase === p ? 'bg-[#1E4D6B] text-white border-[#1E4D6B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+          ${p}
+        </button>
+      `).join('');
+
+      const q = (document.getElementById('notesSearch').value || '').toLowerCase().trim();
+      const filtered = notes
+        .filter(n => activeWsNoteTag === 'Tous' || n.tag === activeWsNoteTag)
+        .filter(n => activeWsNotePhase === 'Toutes' || n.phase === activeWsNotePhase)
+        .filter(n => !q ||
+          (n.title || '').toLowerCase().includes(q) ||
+          (n.text || '').toLowerCase().includes(q) ||
+          (n.tag || '').toLowerCase().includes(q) ||
+          (n.phase || '').toLowerCase().includes(q)
+        )
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+      const badgeColors = {
+        Technique: 'bg-blue-100 text-blue-800 border-blue-200',
+        Risque: 'bg-red-100 text-red-800 border-red-200',
+        Décision: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        Réunion: 'bg-amber-100 text-amber-800 border-amber-200',
+        Idée: 'bg-purple-100 text-purple-800 border-purple-200'
+      };
+
+      const container = document.getElementById('notesWorkspaceList');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic text-xs">Aucune note trouvée pour ces filtres.</div>';
+      } else {
+        container.innerHTML = filtered.map(n => `
+          <article class="bg-white border ${n.pinned ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-300'} rounded-lg shadow-sm p-3.5 flex flex-col gap-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
+                ${n.phase ? `<span class="px-1.5 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
+                ${n.pinned ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Épinglée</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0 edit-only">
+                <button type="button" onclick="toggleNotePin(${n.id})" title="${n.pinned ? 'Désépingler' : 'Épingler'}"
+                        class="px-1.5 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${n.pinned ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}">
+                  ${n.pinned ? 'Désép.' : 'Épingler'}
+                </button>
+                <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
+                        class="text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+              </div>
+            </div>
+            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'title', this.innerText)"
+                 class="font-bold text-[#1E4D6B] text-sm outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.title || 'Note sans titre')}</div>
+            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'text', this.innerText)"
+                 class="text-slate-700 leading-relaxed flex-1 outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.text)}</div>
+            <div class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span>${escapeHTML(n.date)}</span>
+              <span class="edit-only text-slate-400">Cliquez sur le texte pour éditer</span>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      // Render compact Dashboard quick notes widget
+      const dashContainer = document.getElementById('dashboardQuickNotes');
+      if (dashContainer) {
+        const topNotes = [...notes]
+          .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
+          .slice(0, 4);
+        dashContainer.innerHTML = topNotes.length ? topNotes.map(n => `
+          <div class="bg-white border ${n.pinned ? 'border-amber-300' : 'border-slate-200'} rounded-md p-2.5 flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
+                ${n.phase ? `<span class="px-1 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[9px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
+                ${n.pinned ? '<span class="text-[9px] font-bold text-amber-700">&#9733;</span>' : ''}
+              </div>
+              <span class="text-[9px] text-slate-400">${escapeHTML(n.date)}</span>
+            </div>
+            <div class="font-semibold text-slate-800 text-[11px] truncate">${escapeHTML(n.title || n.tag)}</div>
+            <div class="text-slate-600 text-[11px] line-clamp-2">${escapeHTML(n.text)}</div>
+          </div>
+        `).join('') : '<div class="sm:col-span-2 text-slate-400 italic py-4 text-center">Aucune note pour le moment.</div>';
+      }
+    }
+
+    function renderFiles() {
+      document.getElementById('filesCount').innerText = `${state.files.length} fichier(s)`;
+      const list = document.getElementById('filesList');
+      if (!state.files.length) {
+        list.innerHTML = '<div class="text-slate-400 italic py-4 text-center">Aucun document importé.</div>';
+        return;
+      }
+      list.innerHTML = state.files.map(f => `
+        <div class="bg-white border border-slate-200 rounded-md px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
+          <div class="truncate">
+            <div class="font-medium text-slate-800 truncate">${escapeHTML(f.name)}</div>
+            <div class="text-[10px] text-slate-400">${escapeHTML(f.size)} &bull; ${escapeHTML(f.date)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="${f.dataUrl}" download="${escapeHTML(f.name)}"
+               class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">
+              Télécharger
+            </a>
+            <button type="button" onclick="deleteFile(${f.id})" title="Supprimer"
+                    class="edit-only text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPhaseDocs() {
+      const docs = state.phaseDocs || [];
+      const totalChecks = docs.reduce((s, d) => s + d.checklist.length, 0);
+      const doneChecks = docs.reduce((s, d) => s + d.checklist.filter(c => c.done).length, 0);
+      const totalFiles = docs.reduce((s, d) => s + d.files.length, 0);
+      const globalPct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+
+      document.getElementById('phaseDocStats').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${globalPct}% Checklist globale (${doneChecks}/${totalChecks})</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${totalFiles} Fichier(s) de phase</span>
+      `;
+
+      const filters = ['Toutes', ...docs.map(d => d.code)];
+      document.getElementById('phaseDocFilters').innerHTML = filters.map(f => `
+        <button type="button" onclick="setPhaseDocFilter('${f}')"
+                class="px-2.5 py-1 rounded-md border text-[11px] font-semibold transition cursor-pointer ${activePhaseDocFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">
+          ${f}
+        </button>
+      `).join('');
+
+      const filtered = activePhaseDocFilter === 'Toutes' ? docs : docs.filter(d => d.code === activePhaseDocFilter);
+      const container = document.getElementById('phaseDocList');
+      container.className = filtered.length === 1
+        ? 'p-4 grid grid-cols-1 gap-4 bg-slate-50'
+        : 'p-4 grid grid-cols-1 xl:grid-cols-2 gap-4 bg-slate-50';
+
+      container.innerHTML = filtered.map(pd => {
+        const done = pd.checklist.filter(c => c.done).length;
+        const total = pd.checklist.length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        const pctColor = pct === 100 ? 'bg-emerald-500 text-white' : pct > 0 ? 'bg-sky-600 text-white' : 'bg-slate-200 text-slate-700';
+
+        return `
+          <article class="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden text-xs flex flex-col">
+            <div class="corp-sub px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-white text-[#1E4D6B] font-bold text-[10px]">${escapeHTML(pd.code)}</span>
+                <h3 class="font-bold text-xs">${escapeHTML(pd.title)}</h3>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px]">
+                <span class="px-2 py-0.5 rounded-full font-bold ${pctColor}">${pct}% (${done}/${total})</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${pd.files.length} fichier(s)</span>
+              </div>
+            </div>
+
+            <div class="p-3.5 space-y-3 flex-1">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-md p-2">
+                  <div class="text-[10px] font-bold text-[#1E4D6B] uppercase tracking-wider mb-1">Objectif / Résumé</div>
+                  <div contenteditable="true" onblur="updatePhaseDocField(${pd.id}, 'objective', this.innerText)"
+                       class="text-slate-700 leading-snug outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(pd.objective)}</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-md p-2">
+                  <div class="text-[10px] font-bold text-[#1E4D6B] uppercase tracking-wider mb-1">Livrables attendus</div>
+                  <div contenteditable="true" onblur="updatePhaseDocField(${pd.id}, 'deliverables', this.innerText)"
+                       class="text-slate-700 leading-snug outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(pd.deliverables)}</div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[10px] font-bold text-slate-700 uppercase tracking-wider">Check-list technique</span>
+                  <div class="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-[#1B5E7B]'} transition-all" style="width:${pct}%"></div>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  ${pd.checklist.map(c => `
+                    <div class="flex items-start justify-between gap-2 px-2 py-1 rounded hover:bg-slate-50 border border-transparent hover:border-slate-200">
+                      <label class="flex items-start gap-2 cursor-pointer flex-1">
+                        <input type="checkbox" ${c.done ? 'checked' : ''} onchange="togglePhaseCheck(${pd.id}, ${c.id})"
+                               class="mt-0.5 rounded border-slate-300 text-[#1B5E7B] focus:ring-[#1B5E7B] cursor-pointer" />
+                        <span class="${c.done ? 'line-through text-slate-400' : 'text-slate-700'} leading-snug">${escapeHTML(c.text)}</span>
+                      </label>
+                      <button type="button" onclick="deletePhaseCheck(${pd.id}, ${c.id})" title="Supprimer"
+                              class="edit-only text-slate-300 hover:text-red-600 text-sm leading-none px-1 cursor-pointer">&times;</button>
+                    </div>
+                  `).join('')}
+                </div>
+                <form onsubmit="addPhaseCheck(event, ${pd.id})" class="edit-only flex gap-1.5 mt-2">
+                  <input id="phase-check-input-${pd.id}" type="text" required placeholder="Ajouter un point à la check-list ${escapeHTML(pd.code)}..."
+                         class="flex-1 px-2 py-1 rounded border border-slate-300 text-[11px] outline-none focus:border-[#1B5E7B]" />
+                  <button type="submit" class="px-2.5 py-1 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white text-[11px] font-semibold cursor-pointer">
+                    + Ajouter
+                  </button>
+                </form>
+              </div>
+
+              <div class="pt-2 border-t border-slate-200">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-[10px] font-bold text-slate-700 uppercase tracking-wider">Fichiers attachés à ${escapeHTML(pd.code)}</span>
+                  <label class="edit-only px-2 py-0.5 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-slate-700 border border-slate-300 text-[10px] font-semibold cursor-pointer transition">
+                    + Joindre un fichier
+                    <input type="file" multiple onchange="handlePhaseFiles(this.files, ${pd.id})" class="hidden" />
+                  </label>
+                </div>
+                ${pd.files.length ? `
+                  <div class="space-y-1">
+                    ${pd.files.map(f => `
+                      <div class="bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <div class="truncate">
+                          <span class="font-medium text-slate-800">${escapeHTML(f.name)}</span>
+                          <span class="text-[10px] text-slate-400 ml-1">(${escapeHTML(f.size)} &bull; ${escapeHTML(f.date)})</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <a href="${f.dataUrl}" download="${escapeHTML(f.name)}"
+                             class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold">Télécharger</a>
+                          <button type="button" onclick="deletePhaseFile(${pd.id}, ${f.id})" title="Supprimer"
+                                  class="edit-only text-slate-400 hover:text-red-600 text-sm leading-none cursor-pointer">&times;</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : '<div class="text-[10px] text-slate-400 italic">Aucun fichier joint à cette phase.</div>'}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Centralized renderAll() called on every state mutation
+    function renderAll() {
+      renderMeta();
+      renderRAG();
+      renderGantt();
+      renderPMO();
+      renderMeetings();
+      renderPVs();
+      renderVigilance();
+      renderPhaseDocs();
+      renderNotes();
+      renderNotesWorkspace();
+      renderFiles();
+      renderTeam();
+      updateNavBadges();
+    }
+
+    function renderTeam() {
+      const team = state.team || [];
+      const avail = team.filter(m => m.status === 'Disponible').length;
+      const busy = team.filter(m => m.status === 'Occupé').length;
+      const statsEl = document.getElementById('teamStats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${team.length} Membre(s)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${avail} Disponible(s)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${busy} Occupé(s)</span>
+        `;
+      }
+
+      const statusColors = {
+        Disponible: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        Occupé: 'bg-amber-100 text-amber-800 border-amber-300',
+        Absent: 'bg-red-100 text-red-800 border-red-300'
+      };
+
+      const container = document.getElementById('teamList');
+      if (!container) return;
+      if (!team.length) {
+        container.innerHTML = '<div class="md:col-span-2 xl:col-span-4 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic text-xs">Aucun membre dans l’équipe.</div>';
+        return;
+      }
+
+      container.innerHTML = team.map(m => {
+        const initials = (m.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        return `
+          <article class="bg-white border border-slate-300 rounded-lg shadow-sm p-3.5 flex flex-col gap-2.5 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-full bg-[#1B5E7B] text-white font-bold flex items-center justify-center text-xs shrink-0">
+                  ${escapeHTML(initials)}
+                </div>
+                <div>
+                  <h3 class="font-bold text-[#1E4D6B] text-sm leading-tight">${escapeHTML(m.name)}</h3>
+                  <p class="text-[11px] font-semibold text-[#2B5D9E]">${escapeHTML(m.role)}</p>
+                </div>
+              </div>
+              <button type="button" onclick="deleteTeamMember(${m.id})" title="Supprimer"
+                      class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="cycleTeamStatus(${m.id})" title="Cliquer pour changer la disponibilité"
+                      class="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${statusColors[m.status] || statusColors.Disponible}">
+                ${escapeHTML(m.status)}
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-600 space-y-1 pt-2 border-t border-slate-100">
+              ${m.scope ? `<div><strong>Périmètre :</strong> ${escapeHTML(m.scope)}</div>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Drag & Drop handlers for file uploads
+    const dz = document.getElementById('dropZone');
+    if (dz) {
+      dz.addEventListener('dragover', e => {
+        e.preventDefault();
+        dz.classList.add('border-[#1B5E7B]', 'bg-blue-50/40');
+      });
+      dz.addEventListener('dragleave', () => {
+        dz.classList.remove('border-[#1B5E7B]', 'bg-blue-50/40');
+      });
+      dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('border-[#1B5E7B]', 'bg-blue-50/40');
+        handleFiles(e.dataTransfer.files);
+      });
+    }
+
+    // Boot application
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      saveState();
+      switchTab(currentTab);
+    });
+  </script>
+</body>
+</html>
