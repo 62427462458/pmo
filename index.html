@@ -1198,10 +1198,10 @@
 
       p.name = document.getElementById('editName').value.trim();
       p.debutStr = document.getElementById('editDebutStr').value.trim();
-      p.duree = Math.max(1, Number(document.getElementById('editDuree').value));
+      let d0 = Math.max(1, Number(document.getElementById('editDuree').value)); if (d0 === p.duree && endDay !== p.endDay) d0 = endDay - startDay + 1; p.duree = Math.min(d0, 31 - startDay);
       p.finStr = document.getElementById('editFinStr').value.trim();
       p.startDay = startDay;
-      p.endDay = endDay;
+      p.endDay = startDay + p.duree - 1;
       p.status = document.getElementById('editStatus').value;
       p.color = document.getElementById('editColor').value;
 
@@ -1699,7 +1699,10 @@
       let activePhaseToday = null;
       let doneCount = 0;
 
-      document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
+      const jour = n => { const d = new Date(2026, 11, 28); d.setDate(d.getDate() + Math.floor((n - 1) / 5) * 7 + (n - 1) % 5); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); };
+state.phases.forEach(p => { p.duree = Math.max(1, Math.min(Number(p.duree) || 1, 31 - p.startDay)); p.endDay = p.startDay + p.duree - 1; p.debutStr = jour(p.startDay); p.finStr = jour(p.startDay + p.duree); });
+saveState();
+document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
         // Automatic status & bar color based on TODAY_DAY (J3)
         let effectiveStatus = p.status;
         let effectiveColor = p.color;
