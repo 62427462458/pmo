@@ -485,7 +485,7 @@
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Début (JJ/MM)</label>
-            <input id="editDebutStr" type="text" required class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editDebutStr" type="text" required oninput="syncFromDebutStr()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Durée (j)</label>
@@ -493,13 +493,13 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Fin (JJ/MM)</label>
-            <input id="editFinStr" type="text" required class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editFinStr" type="text" required oninput="syncFromFinStr()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jour début Gantt (1–30)</label>
-            <input id="editStartDay" type="number" min="1" max="30" required oninput="syncEndDayFromDuree()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editStartDay" type="number" min="1" max="30" required oninput="syncDatesFromDays()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jour fin Gantt (1–30)</label>
@@ -911,6 +911,79 @@
     };
 
     // Safe Storage Wrapper (in-memory fallback if localStorage is blocked)
+    // Build the 30 business days map (J1 = Mon 28/12/2026)
+    const PROJECT_START_DATE = new Date(2026, 11, 28); // 28 Dec 2026
+    const GANTT_DATES = (() => {
+      const list = [];
+      const cur = new Date(PROJECT_START_DATE);
+      while (list.length < 30) {
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) {
+          const dd = String(cur.getDate()).padStart(2, '0');
+          const mm = String(cur.getMonth() + 1).padStart(2, '0');
+          list.push(`${dd}/${mm}`);
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      return list;
+    })();
+
+    function dateStrToGanttDay(str) {
+      const clean = String(str || '').trim();
+      const idx = GANTT_DATES.indexOf(clean);
+      if (idx !== -1) return idx + 1;
+      const parts = clean.split('/');
+      if (parts.length !== 2) return null;
+      const dd = Number(parts[0]);
+      const mm = Number(parts[1]);
+      if (!dd || !mm) return null;
+      const yyyy = mm >= 12 ? 2026 : 2027;
+      const target = new Date(yyyy, mm - 1, dd);
+      let count = 0;
+      const cur = new Date(PROJECT_START_DATE);
+      for (let i = 0; i < 60 && count < 30; i++) {
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) {
+          count++;
+          if (cur >= target) return count;
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      return 30;
+    }
+
+    function ganttDayToDateStr(day) {
+      const idx = Math.max(1, Math.min(30, Number(day) || 1)) - 1;
+      return GANTT_DATES[idx] || '28/12';
+    }
+
+    function syncFromDebutStr() {
+      const day = dateStrToGanttDay(document.getElementById('editDebutStr').value);
+      if (!day) return;
+      document.getElementById('editStartDay').value = day;
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      const endDay = Math.min(30, day + duree - 1);
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editFinStr').value = ganttDayToDateStr(endDay);
+    }
+
+    function syncFromFinStr() {
+      const endDay = dateStrToGanttDay(document.getElementById('editFinStr').value);
+      if (!endDay) return;
+      const startDay = Math.max(1, Math.min(endDay, Number(document.getElementById('editStartDay').value) || 1));
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editDuree').value = endDay - startDay + 1;
+    }
+
+    function syncDatesFromDays() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      const endDay = Math.min(30, startDay + duree - 1);
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editDebutStr').value = ganttDayToDateStr(startDay);
+      document.getElementById('editFinStr').value = ganttDayToDateStr(endDay);
+    }
+
     function cloneDefaults() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
@@ -1623,13 +1696,32 @@
 
       thead.innerHTML = weekRow + dayRow;
 
+      let activePhaseToday = null;
+      let doneCount = 0;
+
       document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
+        // Automatic status & bar color based on TODAY_DAY (J3)
+        let effectiveStatus = p.status;
+        let effectiveColor = p.color;
+        if (p.endDay < TODAY_DAY) {
+          effectiveStatus = 'Terminé';
+          effectiveColor = 'bar-green';
+          doneCount++;
+        } else if (p.startDay <= TODAY_DAY && TODAY_DAY <= p.endDay) {
+          effectiveStatus = 'En cours';
+          effectiveColor = 'bar-blue';
+          if (!activePhaseToday) activePhaseToday = p;
+        } else {
+          effectiveStatus = 'À venir';
+          effectiveColor = 'bar-orange';
+        }
+
         let cells = '';
         for (let d = 1; d <= 30; d++) {
           if (d === p.startDay) {
             const span = p.endDay - p.startDay + 1;
             cells += `<td colspan="${span}" class="border border-slate-200 p-0.5">
-              <div class="${p.color} gantt-bar text-white font-semibold rounded-sm px-1.5 py-1 flex items-center justify-between text-[10px] leading-none shadow-sm">
+              <div class="${effectiveColor} gantt-bar text-white font-semibold rounded-sm px-1.5 py-1 flex items-center justify-between text-[10px] leading-none shadow-sm">
                 <span>${escapeHTML(p.code)}</span><span>&#9656;</span>
               </div>
             </td>`;
@@ -1640,7 +1732,7 @@
         }
         return `
           <tr onclick="openPhaseModal(${p.id})" class="hover:bg-blue-50/60 cursor-pointer transition">
-            <td class="border border-slate-200 px-3 py-1.5 font-medium text-slate-800 ${p.status === 'En cours' ? 'bg-amber-50' : ''}">${escapeHTML(p.name)}</td>
+            <td class="border border-slate-200 px-3 py-1.5 font-medium text-slate-800 ${effectiveStatus === 'En cours' ? 'bg-amber-50' : ''}">${escapeHTML(p.name)}</td>
             <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.debutStr)}</td>
             <td class="border border-slate-200 px-1.5 py-1.5 text-center font-semibold text-slate-800">${p.duree}</td>
             <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.finStr)}</td>
@@ -1649,369 +1741,10 @@
         `;
       }).join('');
 
-      const done = state.phases.filter(p => p.status === 'Terminé').length;
-      document.getElementById('realisationsCounter').innerText = `${done}/${state.phases.length} phases terminées`;
-    }
-
-    function renderPMO() {
-      document.getElementById('pmoList').innerHTML = state.pmo.map((item, i) => `
-        <div class="flex items-center justify-between px-3 py-1.5 hover:bg-slate-50">
-          <span class="text-slate-700 pr-2">${escapeHTML(item.label)}</span>
-          <button type="button" onclick="togglePMO(${i})" title="Cliquer pour changer G / A / R"
-                  class="rag-${item.value} w-7 h-6 rounded text-xs font-bold flex items-center justify-center shrink-0 hover:opacity-90 transition cursor-pointer">${item.value}</button>
-        </div>
-      `).join('');
-    }
-
-    function renderMeetings() {
-      const total = state.meetings.length;
-      const upcoming = state.meetings.filter(m => m.status === 'Planifiée' || m.status === 'Confirmée').length;
-      const completed = state.meetings.filter(m => m.status === 'Terminée').length;
-
-      document.getElementById('meetingStats').innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${total} Total</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${upcoming} Planifiées / Confirmées</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${completed} Terminées</span>
-      `;
-
-      document.getElementById('meetingKPIs').innerHTML = `
-        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-[11px] text-slate-500 font-medium">Total des réunions</div>
-            <div class="text-xl font-bold text-[#1E4D6B] mt-0.5">${total}</div>
-          </div>
-          <span class="w-9 h-9 rounded-full bg-slate-100 text-[#1B5E7B] flex items-center justify-center font-bold text-xs">ALL</span>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-[11px] text-slate-500 font-medium">Planifiées / Confirmées</div>
-            <div class="text-xl font-bold text-sky-700 mt-0.5">${upcoming}</div>
-          </div>
-          <span class="w-9 h-9 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center font-bold text-xs">ON</span>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-[11px] text-slate-500 font-medium">Terminées</div>
-            <div class="text-xl font-bold text-emerald-700 mt-0.5">${completed}</div>
-          </div>
-          <span class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">OK</span>
-        </div>
-      `;
-
-      const filters = ['Toutes', 'Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
-      document.getElementById('meetingFilters').innerHTML = filters.map(f => `
-        <button type="button" onclick="setMeetingFilter('${f}')"
-                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeMeetingFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
-          ${f}
-        </button>
-      `).join('');
-
-      const filtered = activeMeetingFilter === 'Toutes'
-        ? state.meetings
-        : state.meetings.filter(m => m.status === activeMeetingFilter);
-
-      const typeColors = {
-        'Comité de Pilotage': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-        'Point Technique': 'bg-sky-100 text-sky-800 border-sky-200',
-        'Atelier': 'bg-purple-100 text-purple-800 border-purple-200',
-        'Suivi Migration': 'bg-amber-100 text-amber-800 border-amber-200'
-      };
-      const statusColors = {
-        Planifiée: 'bg-sky-500 text-white hover:bg-sky-600',
-        Confirmée: 'bg-blue-700 text-white hover:bg-blue-800',
-        Terminée: 'bg-emerald-600 text-white hover:bg-emerald-700',
-        Reportée: 'bg-amber-500 text-white hover:bg-amber-600'
-      };
-
-      const body = document.getElementById('meetingsBody');
-      if (!filtered.length) {
-        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucune réunion trouvée pour ce filtre.</td></tr>';
-        return;
-      }
-
-      body.innerHTML = filtered.map(m => `
-        <tr class="hover:bg-slate-50 transition ${m.status === 'Terminée' ? 'opacity-75' : ''}">
-          <td class="px-3 py-2.5 whitespace-nowrap">
-            <div class="font-bold text-[#1E4D6B]">${formatDisplayDate(m.date)}</div>
-            <div class="text-[10px] text-slate-500">${escapeHTML(m.time)}</div>
-          </td>
-          <td class="px-3 py-2.5">
-            <div class="font-semibold text-slate-800">${escapeHTML(m.title)}</div>
-            ${m.agenda ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHTML(m.agenda)}</div>` : ''}
-          </td>
-          <td class="px-3 py-2.5">
-            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${typeColors[m.type] || 'bg-slate-100 text-slate-700 border-slate-200'}">
-              ${escapeHTML(m.type)}
-            </span>
-          </td>
-          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(m.location)}</td>
-          <td class="px-3 py-2.5 text-slate-600 text-[11px] leading-snug">${escapeHTML(m.participants)}</td>
-          <td class="px-3 py-2.5 text-center">
-            <button type="button" onclick="cycleMeetingStatus(${m.id})" title="Cliquer pour changer le statut"
-                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[m.status] || statusColors.Planifiée}">
-              ${escapeHTML(m.status)}
-            </button>
-          </td>
-          <td class="px-3 py-2.5 text-center no-print">
-            <div class="flex items-center justify-center gap-1.5">
-              <button type="button" onclick="exportMeetingToPV(${m.id})" title="Créer un brouillon de PV"
-                      class="edit-only px-2 py-1 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-slate-700 text-[10px] font-semibold transition cursor-pointer">
-                &rarr; Créer PV
-              </button>
-              <button type="button" onclick="deleteMeeting(${m.id})" title="Supprimer"
-                      class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderPVs() {
-      const q = (document.getElementById('pvSearch').value || '').toLowerCase().trim();
-      const filtered = state.pvs.filter(p =>
-        !q ||
-        p.title.toLowerCase().includes(q) ||
-        p.participants.toLowerCase().includes(q) ||
-        p.decisions.join(' ').toLowerCase().includes(q) ||
-        p.actions.join(' ').toLowerCase().includes(q)
-      );
-
-      const list = document.getElementById('pvList');
-      if (!filtered.length) {
-        list.innerHTML = '<div class="bg-white border border-slate-200 rounded-lg p-6 text-center text-slate-400 italic">Aucun PV de réunion trouvé.</div>';
-        return;
-      }
-
-      list.innerHTML = filtered.map(p => `
-        <article class="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden text-xs">
-          <div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${formatDisplayDate(p.date)}</span>
-                <h3 class="font-bold text-[#1E4D6B] text-sm">${escapeHTML(p.title)}</h3>
-              </div>
-              <p class="text-[11px] text-slate-600 mt-1"><strong>Participants :</strong> ${escapeHTML(p.participants)}</p>
-            </div>
-            <button type="button" onclick="deletePV(${p.id})" title="Supprimer ce PV"
-                    class="edit-only px-2.5 py-1 rounded border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold cursor-pointer no-print">
-              Supprimer
-            </button>
-          </div>
-          <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Décisions clés</h4>
-              <ul class="space-y-1 list-disc list-inside text-slate-700">
-                ${p.decisions.map(d => `<li>${escapeHTML(d)}</li>`).join('')}
-              </ul>
-            </div>
-            <div>
-              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Plan d'actions</h4>
-              <ul class="space-y-1 list-disc list-inside text-slate-700">
-                ${p.actions.map(a => `<li>${escapeHTML(a)}</li>`).join('')}
-              </ul>
-            </div>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    function renderVigilance() {
-      const openCount = state.vigilance.filter(v => v.status === 'Ouvert').length;
-      const inProgCount = state.vigilance.filter(v => v.status === 'En cours').length;
-      const resolvedCount = state.vigilance.filter(v => v.status === 'Résolu').length;
-
-      document.getElementById('vigilanceStats').innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${openCount} Ouvert(s)</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${inProgCount} En cours</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${resolvedCount} Résolu(s)</span>
-      `;
-
-      const sevColors = {
-        Critique: 'bg-red-100 text-red-800 border-red-300',
-        Élevée: 'bg-orange-100 text-orange-800 border-orange-300',
-        Moyenne: 'bg-amber-100 text-amber-800 border-amber-300',
-        Faible: 'bg-emerald-100 text-emerald-800 border-emerald-300'
-      };
-      const statusColors = {
-        Ouvert: 'bg-red-500 text-white hover:bg-red-600',
-        'En cours': 'bg-amber-500 text-white hover:bg-amber-600',
-        Résolu: 'bg-emerald-600 text-white hover:bg-emerald-700'
-      };
-
-      const body = document.getElementById('vigilanceBody');
-      if (!state.vigilance.length) {
-        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucun point de vigilance enregistré.</td></tr>';
-        return;
-      }
-
-      body.innerHTML = state.vigilance.map(v => `
-        <tr class="hover:bg-slate-50 transition ${v.status === 'Résolu' ? 'opacity-65' : ''}">
-          <td class="px-3 py-2.5 font-semibold text-slate-800">${escapeHTML(v.title)}</td>
-          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.category)}</td>
-          <td class="px-3 py-2.5 text-center">
-            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${sevColors[v.severity] || sevColors.Moyenne}">${escapeHTML(v.severity)}</span>
-          </td>
-          <td class="px-3 py-2.5 text-center">
-            <button type="button" onclick="cycleVigStatus(${v.id})" title="Cliquer pour changer le statut"
-                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[v.status] || statusColors.Ouvert}">
-              ${escapeHTML(v.status)}
-            </button>
-          </td>
-          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(v.owner)}</td>
-          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.mitigation)}</td>
-          <td class="px-2 py-2.5 text-center edit-only">
-            <button type="button" onclick="deleteVigilance(${v.id})" title="Supprimer"
-                    class="text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderNotes() {
-      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
-      document.getElementById('noteFilters').innerHTML = tags.map(t => `
-        <button type="button" onclick="setNoteFilter('${t}')"
-                class="px-2 py-0.5 rounded transition cursor-pointer ${activeNoteFilter === t ? 'bg-white text-[#1B5E7B] font-semibold' : 'bg-white/20 text-white hover:bg-white/30'}">
-          ${t}
-        </button>
-      `).join('');
-
-      const filtered = activeNoteFilter === 'Tous' ? state.notes : state.notes.filter(n => n.tag === activeNoteFilter);
-      const list = document.getElementById('notesList');
-      if (!filtered.length) {
-        list.innerHTML = '<div class="text-slate-400 italic py-4 text-center">Aucune note pour ce filtre.</div>';
-        return;
-      }
-      const badgeColors = {
-        Technique: 'bg-blue-100 text-blue-800',
-        Risque: 'bg-red-100 text-red-800',
-        Décision: 'bg-emerald-100 text-emerald-800',
-        Réunion: 'bg-amber-100 text-amber-800',
-        Idée: 'bg-purple-100 text-purple-800'
-      };
-      list.innerHTML = filtered.map(n => `
-        <div class="bg-white border border-slate-200 rounded-md p-2.5 flex items-start justify-between gap-2 shadow-sm">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${n.pinned ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Épinglée</span>' : ''}
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700'}">${escapeHTML(n.tag)}</span>
-              ${n.phase ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-[#1E4D6B]">${escapeHTML(n.phase)}</span>` : ''}
-              <span class="text-[10px] text-slate-400">${escapeHTML(n.date)}</span>
-            </div>
-            ${n.title ? `<div class="font-semibold text-slate-800 text-[11px]">${escapeHTML(n.title)}</div>` : ''}
-            <p class="text-slate-700 leading-snug">${escapeHTML(n.text)}</p>
-          </div>
-          <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
-                  class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
-        </div>
-      `).join('');
-    }
-
-    function renderNotesWorkspace() {
-      const notes = state.notes || [];
-      const pinnedCount = notes.filter(n => n.pinned).length;
-      const techCount = notes.filter(n => n.tag === 'Technique').length;
-      const riskCount = notes.filter(n => n.tag === 'Risque').length;
-
-      const statsEl = document.getElementById('notesWorkspaceStats');
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${notes.length} Total</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${pinnedCount} Épinglée(s)</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${techCount} Technique</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${riskCount} Risque</span>
-        `;
-      }
-
-      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
-      document.getElementById('wsNoteTagFilters').innerHTML = tags.map(t => `
-        <button type="button" onclick="setWsNoteTag('${t}')"
-                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeWsNoteTag === t ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
-          ${t}
-        </button>
-      `).join('');
-
-      const phases = ['Toutes', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'];
-      document.getElementById('wsNotePhaseFilters').innerHTML = phases.map(p => `
-        <button type="button" onclick="setWsNotePhase('${p}')"
-                class="px-2 py-0.5 rounded border text-[10px] font-semibold transition cursor-pointer ${activeWsNotePhase === p ? 'bg-[#1E4D6B] text-white border-[#1E4D6B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
-          ${p}
-        </button>
-      `).join('');
-
-      const q = (document.getElementById('notesSearch').value || '').toLowerCase().trim();
-      const filtered = notes
-        .filter(n => activeWsNoteTag === 'Tous' || n.tag === activeWsNoteTag)
-        .filter(n => activeWsNotePhase === 'Toutes' || n.phase === activeWsNotePhase)
-        .filter(n => !q ||
-          (n.title || '').toLowerCase().includes(q) ||
-          (n.text || '').toLowerCase().includes(q) ||
-          (n.tag || '').toLowerCase().includes(q) ||
-          (n.phase || '').toLowerCase().includes(q)
-        )
-        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-
-      const badgeColors = {
-        Technique: 'bg-blue-100 text-blue-800 border-blue-200',
-        Risque: 'bg-red-100 text-red-800 border-red-200',
-        Décision: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        Réunion: 'bg-amber-100 text-amber-800 border-amber-200',
-        Idée: 'bg-purple-100 text-purple-800 border-purple-200'
-      };
-
-      const container = document.getElementById('notesWorkspaceList');
-      if (!filtered.length) {
-        container.innerHTML = '<div class="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic text-xs">Aucune note trouvée pour ces filtres.</div>';
-      } else {
-        container.innerHTML = filtered.map(n => `
-          <article class="bg-white border ${n.pinned ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-300'} rounded-lg shadow-sm p-3.5 flex flex-col gap-2 text-xs">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
-                ${n.phase ? `<span class="px-1.5 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
-                ${n.pinned ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Épinglée</span>' : ''}
-              </div>
-              <div class="flex items-center gap-1 shrink-0 edit-only">
-                <button type="button" onclick="toggleNotePin(${n.id})" title="${n.pinned ? 'Désépingler' : 'Épingler'}"
-                        class="px-1.5 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${n.pinned ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}">
-                  ${n.pinned ? 'Désép.' : 'Épingler'}
-                </button>
-                <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
-                        class="text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
-              </div>
-            </div>
-            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'title', this.innerText)"
-                 class="font-bold text-[#1E4D6B] text-sm outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.title || 'Note sans titre')}</div>
-            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'text', this.innerText)"
-                 class="text-slate-700 leading-relaxed flex-1 outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.text)}</div>
-            <div class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span>${escapeHTML(n.date)}</span>
-              <span class="edit-only text-slate-400">Cliquez sur le texte pour éditer</span>
-            </div>
-          </article>
-        `).join('');
-      }
-
-      // Render compact Dashboard quick notes widget
-      const dashContainer = document.getElementById('dashboardQuickNotes');
-      if (dashContainer) {
-        const topNotes = [...notes]
-          .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
-          .slice(0, 4);
-        dashContainer.innerHTML = topNotes.length ? topNotes.map(n => `
-          <div class="bg-white border ${n.pinned ? 'border-amber-300' : 'border-slate-200'} rounded-md p-2.5 flex flex-col gap-1">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
-                ${n.phase ? `<span class="px-1 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[9px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
-                ${n.pinned ? '<span class="text-[9px] font-bold text-amber-700">&#9733;</span>' : ''}
-              </div>
-              <span class="text-[9px] text-slate-400">${escapeHTML(n.date)}</span>
-            </div>
-            <div class="font-semibold text-slate-800 text-[11px] truncate">${escapeHTML(n.title || n.tag)}</div>
-            <div class="text-slate-600 text-[11px] line-clamp-2">${escapeHTML(n.text)}</div>
-          </div>
-        `).join('') : '<div class="sm:col-span-2 text-slate-400 italic py-4 text-center">Aucune note pour le moment.</div>';
+      document.getElementById('realisationsCounter').innerText = `${doneCount}/${state.phases.length} phases terminées`;
+      const statutEl = document.getElementById('statutActuelText');
+      if (statutEl && activePhaseToday) {
+        statutEl.innerText = `${activePhaseToday.name} — en cours (J${TODAY_DAY}/30)`;
       }
     }
 
@@ -2162,6 +1895,278 @@
     }
 
     // Centralized renderAll() called on every state mutation
+    function renderPMO() {
+      const container = document.getElementById('pmoList');
+      if (!container) return;
+      container.innerHTML = (state.pmo || []).map((item, i) => `
+        <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50">
+          <span class="font-medium text-slate-700">${escapeHTML(item.label)}</span>
+          <button type="button" onclick="togglePMO(${i})" title="Cliquer pour changer G / A / R"
+                  class="rag-${item.value} px-2.5 py-0.5 rounded font-bold text-[11px] cursor-pointer hover:opacity-90">
+            ${item.value}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderMeetings() {
+      const meetings = state.meetings || [];
+      const statsEl = document.getElementById('meetingStats');
+      if (statsEl) {
+        const planned = meetings.filter(m => m.status === 'Planifiée').length;
+        const confirmed = meetings.filter(m => m.status === 'Confirmée').length;
+        const done = meetings.filter(m => m.status === 'Terminée').length;
+        statsEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${meetings.length} Total</span>
+          <span class="px-2 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${planned} Planifiée(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${confirmed} Confirmée(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-500/90 text-white font-semibold">${done} Terminée(s)</span>
+        `;
+      }
+
+      const kpiEl = document.getElementById('meetingKPIs');
+      if (kpiEl) {
+        const nextMtg = meetings.find(m => m.status !== 'Terminée');
+        kpiEl.innerHTML = `
+          <div class="bg-white border border-slate-300 rounded-md p-3">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Total réunions</div>
+            <div class="text-xl font-bold text-[#1E4D6B]">${meetings.length}</div>
+          </div>
+          <div class="bg-white border border-slate-300 rounded-md p-3">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Prochaine réunion</div>
+            <div class="text-sm font-bold text-[#1E4D6B] truncate">${nextMtg ? escapeHTML(nextMtg.title) : 'Aucune'}</div>
+            <div class="text-[10px] text-slate-500">${nextMtg ? escapeHTML(formatDisplayDate(nextMtg.date) + ' ' + (nextMtg.time || '')) : ''}</div>
+          </div>
+          <div class="bg-white border border-slate-300 rounded-md p-3">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Terminées</div>
+            <div class="text-xl font-bold text-emerald-700">${meetings.filter(m => m.status === 'Terminée').length}</div>
+          </div>
+        `;
+      }
+
+      const filtersEl = document.getElementById('meetingFilters');
+      const filterList = ['Toutes', 'Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
+      if (filtersEl) {
+        filtersEl.innerHTML = filterList.map(f => `
+          <button type="button" onclick="setMeetingFilter('${f}')"
+                  class="px-2.5 py-1 rounded border text-[11px] font-semibold cursor-pointer ${activeMeetingFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">
+            ${f}
+          </button>
+        `).join('');
+      }
+
+      const body = document.getElementById('meetingsBody');
+      if (!body) return;
+      const filtered = activeMeetingFilter === 'Toutes' ? meetings : meetings.filter(m => m.status === activeMeetingFilter);
+      const statusBadge = {
+        'Planifiée': 'bg-sky-100 text-sky-800 border-sky-300',
+        'Confirmée': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        'Terminée': 'bg-slate-200 text-slate-700 border-slate-300',
+        'Reportée': 'bg-amber-100 text-amber-800 border-amber-300'
+      };
+      body.innerHTML = filtered.length ? filtered.map(m => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 whitespace-nowrap">
+            <div class="font-semibold text-slate-800">${escapeHTML(formatDisplayDate(m.date))}</div>
+            <div class="text-[10px] text-slate-500">${escapeHTML(m.time || '')}</div>
+          </td>
+          <td class="px-3 py-2">
+            <div class="font-semibold text-[#1E4D6B]">${escapeHTML(m.title)}</div>
+            ${m.agenda ? `<div class="text-[10px] text-slate-500">${escapeHTML(m.agenda)}</div>` : ''}
+          </td>
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(m.type)}</td>
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(m.location)}</td>
+          <td class="px-3 py-2 text-[11px] text-slate-600">${escapeHTML(m.participants)}</td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="cycleMeetingStatus(${m.id})"
+                    class="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${statusBadge[m.status] || statusBadge['Planifiée']}">
+              ${escapeHTML(m.status)}
+            </button>
+          </td>
+          <td class="px-3 py-2 text-center whitespace-nowrap no-print">
+            <button type="button" onclick="exportMeetingToPV(${m.id})" title="Créer un PV" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-[10px] font-semibold cursor-pointer mr-1">PV</button>
+            <button type="button" onclick="deleteMeeting(${m.id})" title="Supprimer" class="edit-only text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400 italic">Aucune réunion.</td></tr>';
+    }
+
+    function renderPVs() {
+      const container = document.getElementById('pvList');
+      if (!container) return;
+      const q = (document.getElementById('pvSearch')?.value || '').trim().toLowerCase();
+      const filtered = (state.pvs || []).filter(p =>
+        !q || (p.title || '').toLowerCase().includes(q) || (p.participants || '').toLowerCase().includes(q)
+      );
+      if (!filtered.length) {
+        container.innerHTML = '<div class="bg-white border border-slate-200 rounded-md p-6 text-center text-slate-400 italic">Aucun PV enregistré.</div>';
+        return;
+      }
+      container.innerHTML = filtered.map(p => `
+        <article class="bg-white border border-slate-300 rounded-md overflow-hidden shadow-sm">
+          <div class="bg-slate-100 px-3.5 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-semibold mr-2">${escapeHTML(formatDisplayDate(p.date))}</span>
+              <span class="font-bold text-[#1E4D6B]">${escapeHTML(p.title)}</span>
+            </div>
+            <button type="button" onclick="deletePV(${p.id})" title="Supprimer" class="edit-only text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </div>
+          <div class="p-3.5 space-y-2">
+            <div class="text-[11px] text-slate-600"><strong>Participants :</strong> ${escapeHTML(p.participants)}</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+                <div class="text-[10px] font-bold text-[#1E4D6B] uppercase mb-1">Décisions clés</div>
+                <ul class="list-disc pl-4 space-y-0.5 text-slate-700">${(p.decisions || []).map(d => `<li>${escapeHTML(d)}</li>`).join('') || '<li class="text-slate-400 italic">Aucune</li>'}</ul>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+                <div class="text-[10px] font-bold text-[#1E4D6B] uppercase mb-1">Plan d'actions</div>
+                <ul class="list-disc pl-4 space-y-0.5 text-slate-700">${(p.actions || []).map(a => `<li>${escapeHTML(a)}</li>`).join('') || '<li class="text-slate-400 italic">Aucune</li>'}</ul>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderVigilance() {
+      const items = state.vigilance || [];
+      const statsEl = document.getElementById('vigilanceStats');
+      if (statsEl) {
+        const open = items.filter(v => v.status !== 'Résolu').length;
+        const crit = items.filter(v => v.severity === 'Critique' && v.status !== 'Résolu').length;
+        statsEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${items.length} Total</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${open} Ouvert(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${crit} Critique(s)</span>
+        `;
+      }
+      const body = document.getElementById('vigilanceBody');
+      if (!body) return;
+      const sevBadge = {
+        'Critique': 'bg-red-100 text-red-800 border-red-300',
+        'Élevée': 'bg-orange-100 text-orange-800 border-orange-300',
+        'Moyenne': 'bg-amber-100 text-amber-800 border-amber-300',
+        'Faible': 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      };
+      const stBadge = {
+        'Ouvert': 'bg-amber-100 text-amber-800 border-amber-300',
+        'En cours': 'bg-sky-100 text-sky-800 border-sky-300',
+        'Résolu': 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      };
+      body.innerHTML = items.length ? items.map(v => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-semibold text-slate-800">${escapeHTML(v.title)}</td>
+          <td class="px-3 py-2">${escapeHTML(v.category)}</td>
+          <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${sevBadge[v.severity] || sevBadge['Moyenne']}">${escapeHTML(v.severity)}</span></td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="cycleVigStatus(${v.id})" class="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${stBadge[v.status] || stBadge['Ouvert']}">${escapeHTML(v.status)}</button>
+          </td>
+          <td class="px-3 py-2">${escapeHTML(v.owner)}</td>
+          <td class="px-3 py-2 text-[11px] text-slate-600">${escapeHTML(v.mitigation)}</td>
+          <td class="px-2 py-2 text-center edit-only">
+            <button type="button" onclick="deleteVigilance(${v.id})" class="text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400 italic">Aucun point de vigilance.</td></tr>';
+    }
+
+    function renderNotes() {
+      const notes = state.notes || [];
+      const quickEl = document.getElementById('dashboardQuickNotes');
+      if (quickEl) {
+        const topNotes = [...notes].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 4);
+        quickEl.innerHTML = topNotes.length ? topNotes.map(n => `
+          <div class="bg-white border border-slate-200 rounded-md p-2.5 shadow-sm">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[9px] font-bold">${escapeHTML(n.tag)}${n.phase ? ' · ' + escapeHTML(n.phase) : ''}</span>
+              <span class="text-[9px] text-slate-400">${escapeHTML(n.date || '')}</span>
+            </div>
+            <div class="font-semibold text-slate-800 text-[11px] truncate">${escapeHTML(n.title || n.tag)}</div>
+            <div class="text-[11px] text-slate-600 line-clamp-2">${escapeHTML(n.text)}</div>
+          </div>
+        `).join('') : '<div class="text-slate-400 italic col-span-2 text-center py-2">Aucune note rapide.</div>';
+      }
+
+      const filtersEl = document.getElementById('noteFilters');
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      if (filtersEl) {
+        filtersEl.innerHTML = tags.map(t => `
+          <button type="button" onclick="setNoteFilter('${t}')" class="px-1.5 py-0.5 rounded cursor-pointer ${activeNoteFilter === t ? 'bg-white text-[#1E4D6B] font-bold' : 'bg-white/20 text-white hover:bg-white/30'}">${t}</button>
+        `).join('');
+      }
+
+      const listEl = document.getElementById('notesList');
+      if (!listEl) return;
+      const filtered = activeNoteFilter === 'Tous' ? notes : notes.filter(n => n.tag === activeNoteFilter);
+      listEl.innerHTML = filtered.length ? filtered.map(n => `
+        <div class="bg-white border border-slate-200 rounded-md p-2.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[10px] font-bold">${escapeHTML(n.tag)}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[9px] text-slate-400">${escapeHTML(n.date || '')}</span>
+              <button type="button" onclick="deleteNote(${n.id})" class="edit-only text-slate-400 hover:text-red-600 text-sm leading-none cursor-pointer">&times;</button>
+            </div>
+          </div>
+          <div class="text-slate-700 text-[11px]">${escapeHTML(n.text)}</div>
+        </div>
+      `).join('') : '<div class="text-slate-400 italic text-center py-3">Aucune note.</div>';
+    }
+
+    function renderNotesWorkspace() {
+      const notes = state.notes || [];
+      const statsEl = document.getElementById('notesWorkspaceStats');
+      if (statsEl) {
+        const pinnedCount = notes.filter(n => n.pinned).length;
+        statsEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${notes.length} Note(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${pinnedCount} Épinglée(s)</span>
+        `;
+      }
+
+      const tagFiltersEl = document.getElementById('wsNoteTagFilters');
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      if (tagFiltersEl) {
+        tagFiltersEl.innerHTML = tags.map(t => `
+          <button type="button" onclick="setWsNoteTag('${t}')" class="px-2.5 py-1 rounded border text-[11px] font-semibold cursor-pointer ${activeWsNoteTag === t ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">${t}</button>
+        `).join('');
+      }
+
+      const phaseFiltersEl = document.getElementById('wsNotePhaseFilters');
+      const phases = ['Toutes', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'];
+      if (phaseFiltersEl) {
+        phaseFiltersEl.innerHTML = phases.map(p => `
+          <button type="button" onclick="setWsNotePhase('${p}')" class="px-2 py-1 rounded border text-[10px] font-semibold cursor-pointer ${activeWsNotePhase === p ? 'bg-[#1E4D6B] text-white border-[#1E4D6B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">${p}</button>
+        `).join('');
+      }
+
+      const container = document.getElementById('notesWorkspaceList');
+      if (!container) return;
+      const q = (document.getElementById('notesSearch')?.value || '').trim().toLowerCase();
+      const filtered = [...notes]
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
+        .filter(n => (activeWsNoteTag === 'Tous' || n.tag === activeWsNoteTag))
+        .filter(n => (activeWsNotePhase === 'Toutes' || n.phase === activeWsNotePhase))
+        .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.text || '').toLowerCase().includes(q));
+
+      container.innerHTML = filtered.length ? filtered.map(n => `
+        <article class="bg-white border ${n.pinned ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-300'} rounded-lg p-3 shadow-sm flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="px-1.5 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-semibold">${escapeHTML(n.tag)}</span>
+              ${n.phase ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">${escapeHTML(n.phase)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="toggleNotePin(${n.id})" title="Épingler" class="text-xs px-1.5 py-0.5 rounded border ${n.pinned ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500'} cursor-pointer">${n.pinned ? 'Épinglée' : 'Épingler'}</button>
+              <button type="button" onclick="deleteNote(${n.id})" title="Supprimer" class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+            </div>
+          </div>
+          <div contenteditable="true" onblur="updateNoteField(${n.id}, 'title', this.innerText)" class="font-bold text-[#1E4D6B] text-sm outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.title || n.tag)}</div>
+          <div contenteditable="true" onblur="updateNoteField(${n.id}, 'text', this.innerText)" class="text-slate-700 text-xs flex-1 outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.text)}</div>
+          <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">${escapeHTML(n.date || '')}</div>
+        </article>
+      `).join('') : '<div class="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic">Aucune note trouvée.</div>';
+    }
+
     function renderAll() {
       renderMeta();
       renderRAG();
