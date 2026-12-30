@@ -59,14 +59,6 @@
       pointer-events: none;
     }
 
-    /* Read-only mode for Équipe role */
-    .readonly-mode .edit-only {
-      display: none !important;
-    }
-    .readonly-mode [contenteditable="true"] {
-      pointer-events: none;
-    }
-
     /* Print / Export PDF Landscape */
     @media print {
       @page {
@@ -90,75 +82,25 @@
 </head>
 <body class="p-2 sm:p-4 lg:p-5">
 
-  <!-- Login Overlay -->
-  <div id="loginOverlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4 no-print">
-    <div class="bg-white rounded-xl border border-slate-300 shadow-2xl w-full max-w-md overflow-hidden">
-      <div class="corp-header px-5 py-4 text-center">
-        <div class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-white shadow-sm mb-2">
-          <svg viewBox="0 0 220 72" class="h-8 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="T-MAN GROUP Since 1936">
-            <g fill="#0A3B6B">
-              <text x="6" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">T</text>
-              <polygon points="44,24 51,31 44,38 37,31" />
-            </g>
-            <g fill="#94969A">
-              <text x="58" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">M</text>
-            </g>
-            <g fill="#0A3B6B">
-              <text x="108" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">A</text>
-              <text x="148" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">N</text>
-            </g>
-            <line x1="8" y1="52" x2="48" y2="52" stroke="#0A3B6B" stroke-width="2" />
-            <text x="108" y="55" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="4" fill="#0A3B6B">GROUP</text>
-            <line x1="168" y1="52" x2="210" y2="52" stroke="#0A3B6B" stroke-width="2" />
-            <text x="108" y="68" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="8" font-weight="500" letter-spacing="1.5" fill="#94969A">Since 1936</text>
-          </svg>
-        </div>
-        <h2 class="text-sm font-bold">Portail PMO — Accès Sécurisé</h2>
-        <p class="text-[11px] text-white/80">Migration Nutanix vers Proxmox VE 9.3 + Ceph</p>
-      </div>
-
-      <form onsubmit="handleLogin(event)" class="p-5 space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Nom d'utilisateur</label>
-          <input id="loginUser" type="text" required autocomplete="username" placeholder="ex: ayoub, soufiane, TMAN"
-                 class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B] focus:ring-1 focus:ring-[#1B5E7B]" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Mot de passe</label>
-          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••"
-                 class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B] focus:ring-1 focus:ring-[#1B5E7B]" />
-        </div>
-        <div id="loginError" class="hidden text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2 font-medium">
-          Identifiants incorrects. Veuillez réessayer.
-        </div>
-        <button type="submit" class="w-full py-2 rounded-lg bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold transition cursor-pointer shadow-sm">
-          Se connecter
-        </button>
-      </form>
-    </div>
-  </div>
-
   <!-- Top Action Toolbar -->
   <div class="max-w-[1520px] mx-auto mb-3 flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-lg border border-slate-200 shadow-sm no-print">
     <div class="flex flex-wrap items-center gap-3">
-      <!-- T·MAN GROUP — Since 1936 Inline SVG Logo -->
-      <div class="inline-flex items-center justify-center px-2 py-1 rounded-md bg-white border border-slate-200 shadow-sm shrink-0">
-        <svg viewBox="0 0 220 72" class="h-9 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="T-MAN GROUP Since 1936">
-          <g fill="#0A3B6B">
-            <text x="6" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">T</text>
-            <polygon points="44,24 51,31 44,38 37,31" />
-          </g>
-          <g fill="#94969A">
-            <text x="58" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">M</text>
-          </g>
-          <g fill="#0A3B6B">
-            <text x="108" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">A</text>
-            <text x="148" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">N</text>
-          </g>
-          <line x1="8" y1="52" x2="48" y2="52" stroke="#0A3B6B" stroke-width="2" />
-          <text x="108" y="55" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="4" fill="#0A3B6B">GROUP</text>
-          <line x1="168" y1="52" x2="210" y2="52" stroke="#0A3B6B" stroke-width="2" />
-          <text x="108" y="68" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="8" font-weight="500" letter-spacing="1.5" fill="#94969A">Since 1936</text>
+      <!-- Logo T·MAN GROUP (inline SVG) -->
+      <div class="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-white border border-slate-200 shadow-sm shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 112" class="h-10 w-auto" role="img" aria-label="T-MAN GROUP Since 1936">
+          <text x="6" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" fill="#003366">T</text>
+          <polygon points="56,30 66,40 56,50 46,40" fill="#003366" />
+          <path d="M77,54 V16 L104,35 L131,16 V54 M96,29 C86,38 96,52 108,45 C118,39 112,26 102,29" fill="none" stroke="#8C9094" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="round" />
+          <line x1="71" y1="54" x2="84" y2="54" stroke="#8C9094" stroke-width="3" />
+          <line x1="124" y1="54" x2="137" y2="54" stroke="#8C9094" stroke-width="3" />
+          <line x1="71" y1="16" x2="82" y2="16" stroke="#8C9094" stroke-width="3" />
+          <line x1="126" y1="16" x2="137" y2="16" stroke="#8C9094" stroke-width="3" />
+          <text x="148" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" fill="#003366">A</text>
+          <text x="199" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" fill="#003366">N</text>
+          <line x1="16" y1="78" x2="54" y2="78" stroke="#1E3A5F" stroke-width="3" />
+          <text x="130" y="83" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="11" fill="#1E3A5F">GROUP</text>
+          <line x1="204" y1="78" x2="244" y2="78" stroke="#1E3A5F" stroke-width="3" />
+          <text x="130" y="103" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="500" letter-spacing="2.2" fill="#9A9EA3">Since 1936</text>
         </svg>
       </div>
       <div>
@@ -191,90 +133,49 @@
       <button type="button" onclick="openResetModal()" class="edit-only px-3 py-1.5 text-xs font-semibold rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition cursor-pointer">
         Réinitialiser
       </button>
-      <div id="userBadgeWrap" class="hidden items-center gap-2 pl-2 border-l border-slate-200">
-        <span id="userBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-[#1E4D6B] border border-slate-200"></span>
-        <button type="button" onclick="logout()" class="px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-          Déconnexion
-        </button>
-      </div>
     </div>
   </div>
 
   <!-- Main Dashboard Root -->
-  <div id="dashboardRoot" class="max-w-[1520px] mx-auto space-y-3">
-
+  <div id="dashboardRoot" class="max-w-[1520px] mx-auto bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
     <!-- Navigation Tabs -->
-    <nav class="bg-white rounded-lg border border-slate-200 shadow-sm px-2 flex flex-wrap gap-1 no-print overflow-x-auto">
-      <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab nav-tab-active px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer">
-        Dashboard &amp; Gantt
-      </button>
-      <button type="button" data-tab="meetings" onclick="switchTab('meetings')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-        Planning des Réunions <span id="badge-meetings" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
-      </button>
-      <button type="button" data-tab="pvs" onclick="switchTab('pvs')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-        PV de Réunions <span id="badge-pvs" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
-      </button>
-      <button type="button" data-tab="vigilance" onclick="switchTab('vigilance')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-        Points &amp; Vigilance <span id="badge-vigilance" class="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">0</span>
-      </button>
-      <button type="button" data-tab="docs" onclick="switchTab('docs')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-        Documentation &amp; Notes <span id="badge-docs" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
-      </button>
-      <button type="button" data-tab="notes" onclick="switchTab('notes')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-        Notes <span id="badge-notes" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
-      </button>
-      <button type="button" data-tab="team" onclick="switchTab('team')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-        Équipe <span id="badge-team" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
-      </button>
+    <nav class="flex flex-wrap items-center border-b border-slate-200 bg-slate-50 px-2 no-print text-xs">
+      <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab nav-tab-active px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Dashboard &amp; Gantt</button>
+      <button type="button" data-tab="meetings" onclick="switchTab('meetings')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Planning <span id="badge-meetings" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="pvs" onclick="switchTab('pvs')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">PV de Réunions <span id="badge-pvs" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="vigilance" onclick="switchTab('vigilance')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Points &amp; Vigilance <span id="badge-vigilance" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-semibold">0</span></button>
+      <button type="button" data-tab="docs" onclick="switchTab('docs')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Documentation <span id="badge-docs" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="notes" onclick="switchTab('notes')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Notes <span id="badge-notes" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
+      <button type="button" data-tab="team" onclick="switchTab('team')" class="nav-tab px-3 py-2.5 font-medium text-slate-600 cursor-pointer">Équipe <span id="badge-team" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span></button>
     </nav>
 
-    <!-- TAB 1: DASHBOARD & GANTT -->
-    <section id="tab-dashboard" class="tab-panel space-y-3">
-      <!-- Project Metadata Table -->
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-x-auto">
-        <table class="w-full text-xs border-collapse min-w-[900px]">
+    <!-- VIEW: DASHBOARD & GANTT -->
+    <section id="view-dashboard" class="tab-view p-3 sm:p-4 space-y-4">
+      <!-- 2-Row Excel Style Metadata Header -->
+      <div class="overflow-x-auto border border-slate-300 rounded-md">
+        <table class="w-full border-collapse text-xs min-w-[900px]">
           <tbody>
             <tr class="border-b border-slate-300">
-              <th class="corp-header px-2.5 py-2 text-left font-semibold w-[10%] border-r border-slate-300">Nom du Projet</th>
-              <td class="px-2.5 py-2 font-bold text-[#1E4D6B] border-r border-slate-300 w-[26%]">
-                <div id="meta-nom" contenteditable="true" onblur="updateMeta('nom', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
-              <th class="corp-header px-2.5 py-2 text-left font-semibold w-[10%] border-r border-slate-300">Directeur</th>
-              <td class="px-2.5 py-2 border-r border-slate-300 w-[24%]">
-                <div id="meta-directeur" contenteditable="true" onblur="updateMeta('directeur', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
-              <th class="corp-header px-2.5 py-2 text-center font-semibold w-[8%] border-r border-slate-300">Priorité</th>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[10%]">Nom du Projet</td>
+              <td id="meta-nom" contenteditable="true" onblur="updateMeta('nom', this.innerText)" class="px-3 py-2 font-semibold text-slate-800 border-r border-slate-300 w-[20%] outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[10%]">Directeur Infra IT</td>
+              <td id="meta-directeur" contenteditable="true" onblur="updateMeta('directeur', this.innerText)" class="px-3 py-2 text-slate-700 border-r border-slate-300 w-[16%] outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[8%]">Priorité</td>
               <td id="meta-priorite-cell" class="p-0 border-r border-slate-300 w-[8%]">
-                <button type="button" id="meta-priorite" onclick="cyclePriority()" class="w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center"></button>
+                <button id="meta-priorite" type="button" onclick="cyclePriority()" class="w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center"></button>
               </td>
-              <th class="corp-header px-2.5 py-2 text-center font-semibold w-[7%] border-r border-slate-300">Début</th>
-              <td class="px-2 py-2 text-center font-semibold text-slate-700 w-[7%]">
-                <div id="meta-debut" contenteditable="true" onblur="updateMeta('debut', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
-            </tr>
-            <tr class="border-b border-slate-300">
-              <th class="corp-header px-2.5 py-2 text-left font-semibold border-r border-slate-300">Réalisé par</th>
-              <td class="px-2.5 py-2 font-semibold text-slate-800 border-r border-slate-300">
-                <div id="meta-realise" contenteditable="true" onblur="updateMeta('realise', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
-              <th class="corp-header px-2.5 py-2 text-left font-semibold border-r border-slate-300">Sponsor</th>
-              <td class="px-2.5 py-2 border-r border-slate-300">
-                <div id="meta-sponsor" contenteditable="true" onblur="updateMeta('sponsor', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
-              <th class="corp-header px-2.5 py-2 text-center font-semibold border-r border-slate-300">Fin cible</th>
-              <td colspan="3" class="px-2.5 py-2 font-semibold text-slate-700 text-center">
-                <div id="meta-fin" contenteditable="true" onblur="updateMeta('fin', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[7%]">Date Début</td>
+              <td id="meta-debut" contenteditable="true" onblur="updateMeta('debut', this.innerText)" class="px-3 py-2 text-slate-700 border-r border-slate-300 w-[8%] outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300 w-[7%]">Date de Fin</td>
+              <td id="meta-fin" contenteditable="true" onblur="updateMeta('fin', this.innerText)" class="px-3 py-2 text-slate-700 w-[6%] outline-none focus:bg-blue-50"></td>
             </tr>
             <tr>
-              <th class="corp-header px-2.5 py-2 text-left font-semibold border-r border-slate-300">Supervision</th>
-              <td colspan="4" class="px-2.5 py-2 text-slate-700 border-r border-slate-300">
-                <div id="meta-supervision" contenteditable="true" onblur="updateMeta('supervision', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
-              <th class="corp-header px-2.5 py-2 text-center font-semibold border-r border-slate-300">Statut</th>
-              <td colspan="2" class="px-2.5 py-2 text-slate-700 bg-sky-50/60 font-medium">
-                <div id="statutActuelText" contenteditable="true" onblur="updateMeta('statutActuelText', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
-              </td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300">Réalisé par</td>
+              <td id="meta-realise" contenteditable="true" onblur="updateMeta('realise', this.innerText)" class="px-3 py-2 font-medium text-slate-800 border-r border-slate-300 outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300">Sponsor</td>
+              <td id="meta-sponsor" contenteditable="true" onblur="updateMeta('sponsor', this.innerText)" class="px-3 py-2 text-slate-700 border-r border-slate-300 outline-none focus:bg-blue-50"></td>
+              <td class="corp-header font-bold px-3 py-2 border-r border-slate-300">Supervision Projet</td>
+              <td id="meta-supervision" colspan="5" contenteditable="true" onblur="updateMeta('supervision', this.innerText)" class="px-3 py-2 text-slate-700 outline-none focus:bg-blue-50"></td>
             </tr>
           </tbody>
         </table>
@@ -284,374 +185,365 @@
       <div id="ragBar" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2"></div>
 
       <!-- Gantt Chart -->
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-        <div class="corp-header px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold">Planning Directeur — Gantt 6 Semaines (30 jours ouvrés)</h2>
-          <span id="ganttCurrentBanner" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/15 text-white"></span>
+      <div class="border border-slate-300 rounded-md overflow-hidden">
+        <div class="corp-sub px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="font-bold">Planning Directeur — Gantt 6 Semaines (30 jours ouvrés)</div>
+          <div id="statutActuelText" contenteditable="true" onblur="updateMeta('statutActuelText', this.innerText)" class="px-2.5 py-0.5 rounded bg-white/15 text-white outline-none focus:bg-white/25"></div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-xs border-collapse min-w-[1150px]">
+          <table class="w-full border-collapse text-[11px] min-w-[1100px]">
             <thead>
-              <tr class="corp-sub text-[11px]">
-                <th rowspan="2" class="border border-slate-300 px-3 py-2 text-left min-w-[260px]">Phases / Jalons du Projet</th>
-                <th rowspan="2" class="border border-slate-300 px-2 py-2 text-center w-[56px]">Début</th>
-                <th rowspan="2" class="border border-slate-300 px-2 py-2 text-center w-[62px]">Durée (j)</th>
-                <th rowspan="2" class="border border-slate-300 px-2 py-2 text-center w-[56px]">Fin</th>
-                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 1</th>
-                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 2</th>
-                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 3</th>
-                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 4</th>
-                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 5</th>
-                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 6</th>
+              <tr class="bg-slate-100 text-slate-700">
+                <th class="border border-slate-300 px-3 py-1.5 text-left min-w-[230px]">Phase</th>
+                <th class="border border-slate-300 px-1.5 py-1.5 w-[55px]">Début</th>
+                <th class="border border-slate-300 px-1.5 py-1.5 w-[45px]">Durée</th>
+                <th class="border border-slate-300 px-1.5 py-1.5 w-[55px]">Fin</th>
+                <th id="ganttDaysHeader" colspan="30" class="hidden"></th>
               </tr>
-              <tr id="ganttDaysHeader" class="bg-slate-100 text-slate-700 text-center"></tr>
             </thead>
             <tbody id="ganttBody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Bottom Grid: PMO Controls & Quick Notes -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div class="lg:col-span-4 bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden flex flex-col">
-          <div class="corp-header px-3 py-2 flex items-center justify-between">
-            <h3 class="text-xs font-bold">Contrôles PMO</h3>
-            <span id="realisationsCounter" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/20">0/9 phases terminées</span>
+      <!-- Bottom Panels -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+        <div class="border border-slate-300 rounded-md overflow-hidden">
+          <div class="corp-sub px-3 py-2 flex items-center justify-between font-bold">
+            <span>Contrôles PMO</span>
+            <span id="realisationsCounter" class="text-[10px] font-normal bg-white/20 px-2 py-0.5 rounded-full"></span>
           </div>
-          <div id="pmoList" class="divide-y divide-slate-200 text-xs flex-1"></div>
+          <div id="pmoList" class="divide-y divide-slate-200 bg-white"></div>
         </div>
 
-        <div class="lg:col-span-8 bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden flex flex-col">
-          <div class="corp-header px-3 py-2 flex items-center justify-between">
-            <h3 class="text-xs font-bold">Notes rapides</h3>
-            <button type="button" onclick="switchTab('notes')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 cursor-pointer">
-              Ouvrir l'espace Notes &rarr;
-            </button>
+        <div class="lg:col-span-2 border border-slate-300 rounded-md overflow-hidden flex flex-col">
+          <div class="corp-sub px-3 py-2 flex items-center justify-between font-bold">
+            <span>Notes rapides</span>
+            <button type="button" onclick="switchTab('notes')" class="text-[10px] font-semibold bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded cursor-pointer">Voir tout &rarr;</button>
           </div>
-          <div class="p-3 space-y-2.5 flex-1">
-            <form onsubmit="addQuickDashboardNote(event)" class="edit-only flex flex-wrap gap-2 text-xs">
-              <input id="quickNoteText" type="text" required placeholder="Ajouter un rappel ou une note rapide..."
-                     class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
-              <select id="quickNoteTag" class="px-2 py-1.5 rounded-md border border-slate-300 bg-white outline-none">
+          <div class="p-3 space-y-3 bg-slate-50 flex-1">
+            <div id="dashboardQuickNotes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            <form onsubmit="addQuickDashboardNote(event)" class="edit-only flex flex-wrap gap-2">
+              <select id="quickNoteTag" class="px-2 py-1 rounded border border-slate-300 bg-white text-[11px]">
                 <option value="Technique">Technique</option>
                 <option value="Risque">Risque</option>
                 <option value="Décision">Décision</option>
                 <option value="Réunion">Réunion</option>
                 <option value="Idée">Idée</option>
               </select>
-              <select id="quickNotePhase" class="px-2 py-1.5 rounded-md border border-slate-300 bg-white outline-none">
-                <option value="">Phase</option>
+              <select id="quickNotePhase" class="px-2 py-1 rounded border border-slate-300 bg-white text-[11px]">
+                <option value="">Phase...</option>
                 <option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option>
                 <option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option>
                 <option value="P7">P7</option><option value="P8">P8</option><option value="P9">P9</option>
               </select>
-              <button type="submit" class="px-3 py-1.5 rounded-md bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Ajouter</button>
+              <input id="quickNoteText" type="text" required placeholder="Ajouter une note rapide..." class="flex-1 min-w-[160px] px-2.5 py-1 rounded border border-slate-300 bg-white text-[11px] outline-none focus:border-[#1B5E7B]" />
+              <button type="submit" class="px-3 py-1 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white text-[11px] font-semibold cursor-pointer">+ Ajouter</button>
             </form>
-            <div id="dashboardQuickNotes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
         </div>
       </div>
+      <div id="storage-mode-label" class="text-[10px] text-slate-400 text-right"></div>
     </section>
 
-    <!-- TAB 2: PLANNING DES RÉUNIONS -->
-    <section id="tab-meetings" class="tab-panel hidden space-y-3">
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold">Planning des Réunions &amp; Comités</h2>
-          <div id="meetingStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
-        </div>
-        <div class="p-4 space-y-3">
-          <div id="meetingKPIs" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-          <form onsubmit="addMeeting(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
-            <input id="mtgTitle" type="text" required placeholder="Titre de la réunion" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]" />
-            <select id="mtgType" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
-              <option>Comité de Pilotage</option><option>Point Technique</option><option>Atelier</option><option>Suivi Migration</option>
-            </select>
-            <input id="mtgDate" type="date" required class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <input id="mtgTime" type="text" placeholder="10:00 - 11:00" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <input id="mtgLocation" type="text" placeholder="Lieu / Teams" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <input id="mtgParticipants" type="text" placeholder="Participants" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <input id="mtgAgenda" type="text" placeholder="Ordre du jour" class="md:col-span-3 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Planifier</button>
-          </form>
-          <div id="meetingFilters" class="flex flex-wrap gap-1.5"></div>
-          <div class="overflow-x-auto border border-slate-200 rounded-lg">
-            <table class="w-full text-xs border-collapse min-w-[800px]">
-              <thead class="bg-slate-100 text-slate-700">
-                <tr>
-                  <th class="px-3 py-2 text-left">Date / Heure</th>
-                  <th class="px-3 py-2 text-left">Réunion</th>
-                  <th class="px-3 py-2 text-left">Type</th>
-                  <th class="px-3 py-2 text-left">Lieu</th>
-                  <th class="px-3 py-2 text-left">Participants</th>
-                  <th class="px-3 py-2 text-center">Statut</th>
-                  <th class="px-3 py-2 text-center no-print">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="meetingsBody" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
+    <!-- VIEW: PLANNING DES RÉUNIONS -->
+    <section id="view-meetings" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Planning des Réunions</h2>
+        <div id="meetingStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+      </div>
+      <div id="meetingKPIs" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <form onsubmit="addMeeting(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <input id="mtgTitle" type="text" required placeholder="Objet de la réunion" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]" />
+        <select id="mtgType" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Comité de Pilotage">Comité de Pilotage</option>
+          <option value="Point Technique">Point Technique</option>
+          <option value="Atelier">Atelier</option>
+          <option value="Suivi Migration">Suivi Migration</option>
+        </select>
+        <input id="mtgDate" type="date" required class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgTime" type="text" placeholder="Horaire (ex: 10:00 - 11:00)" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgLocation" type="text" placeholder="Lieu (Teams / Salle)" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgParticipants" type="text" placeholder="Participants" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="mtgAgenda" type="text" placeholder="Ordre du jour" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Planifier</button>
+      </form>
+      <div id="meetingFilters" class="flex flex-wrap gap-1.5"></div>
+      <div class="overflow-x-auto border border-slate-300 rounded-md">
+        <table class="w-full border-collapse text-xs min-w-[820px]">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-300">
+            <tr>
+              <th class="px-3 py-2 text-left">Date / Heure</th>
+              <th class="px-3 py-2 text-left">Réunion</th>
+              <th class="px-3 py-2 text-left">Type</th>
+              <th class="px-3 py-2 text-left">Lieu</th>
+              <th class="px-3 py-2 text-left">Participants</th>
+              <th class="px-3 py-2 text-center">Statut</th>
+              <th class="px-3 py-2 text-center no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="meetingsBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- TAB 3: PV DE RÉUNIONS -->
-    <section id="tab-pvs" class="tab-panel hidden space-y-3">
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold">PV de Réunions &amp; Comptes-Rendus</h2>
-          <div class="flex items-center gap-2">
-            <input id="pvSearch" type="text" oninput="renderPVs()" placeholder="Rechercher un PV..." class="px-2.5 py-1 rounded text-xs text-slate-800 bg-white outline-none" />
-            <button type="button" onclick="togglePVForm()" class="edit-only px-3 py-1 rounded bg-white text-[#1B5E7B] text-xs font-semibold hover:bg-slate-100 cursor-pointer">+ Nouveau PV</button>
-          </div>
+    <!-- VIEW: PV DE RÉUNIONS -->
+    <section id="view-pvs" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">PV de Réunions</h2>
+        <div class="flex items-center gap-2 no-print">
+          <input id="pvSearch" type="text" oninput="renderPVs()" placeholder="Rechercher un PV..." class="px-2.5 py-1 rounded text-slate-800 text-[11px] outline-none" />
+          <button type="button" onclick="togglePVForm()" class="edit-only px-3 py-1 rounded bg-white text-[#1E4D6B] font-semibold cursor-pointer">+ Nouveau PV</button>
         </div>
-        <div class="p-4 space-y-3">
-          <form id="pvForm" onsubmit="addPV(event)" class="hidden edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-              <input id="pvDate" type="date" required class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-              <input id="pvTitle" type="text" required placeholder="Titre du PV" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            </div>
-            <input id="pvParticipants" type="text" placeholder="Participants" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <textarea id="pvDecisions" rows="2" placeholder="Décisions clés (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none"></textarea>
-            <textarea id="pvActions" rows="2" placeholder="Plan d'actions (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none"></textarea>
-            <div class="flex justify-end gap-2">
-              <button type="button" onclick="togglePVForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer">Annuler</button>
-              <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Enregistrer PV</button>
-            </div>
-          </form>
-          <div id="pvList" class="space-y-3"></div>
+      </div>
+      <form id="pvForm" onsubmit="addPV(event)" class="hidden bg-slate-50 border border-slate-300 rounded-md p-3 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="pvDate" type="date" required class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+          <input id="pvTitle" type="text" required placeholder="Titre du PV" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white sm:col-span-2" />
         </div>
+        <input id="pvParticipants" type="text" required placeholder="Participants" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <textarea id="pvDecisions" rows="3" placeholder="Décisions clés (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white"></textarea>
+          <textarea id="pvActions" rows="3" placeholder="Plan d'actions (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="togglePVForm()" class="px-3 py-1 rounded border border-slate-300 bg-white cursor-pointer">Annuler</button>
+          <button type="submit" class="px-3 py-1 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">Enregistrer le PV</button>
+        </div>
+      </form>
+      <div id="pvList" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW: POINTS & VIGILANCE -->
+    <section id="view-vigilance" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Points &amp; Vigilance</h2>
+        <div id="vigilanceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+      </div>
+      <form onsubmit="addVigilance(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+        <input id="vigTitle" type="text" required placeholder="Point de vigilance" class="lg:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <select id="vigCat" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Technique">Technique</option>
+          <option value="Réseau">Réseau</option>
+          <option value="Stockage">Stockage</option>
+          <option value="Organisation">Organisation</option>
+        </select>
+        <select id="vigSeverity" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Critique">Critique</option>
+          <option value="Élevée">Élevée</option>
+          <option value="Moyenne">Moyenne</option>
+          <option value="Faible">Faible</option>
+        </select>
+        <input id="vigOwner" type="text" placeholder="Responsable" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+ Ajouter</button>
+        <input id="vigMitigation" type="text" placeholder="Plan de mitigation / action corrective" class="sm:col-span-2 lg:col-span-6 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+      </form>
+      <div class="overflow-x-auto border border-slate-300 rounded-md">
+        <table class="w-full border-collapse text-xs min-w-[780px]">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-300">
+            <tr>
+              <th class="px-3 py-2 text-left">Point</th>
+              <th class="px-3 py-2 text-left">Catégorie</th>
+              <th class="px-3 py-2 text-center">Sévérité</th>
+              <th class="px-3 py-2 text-center">Statut</th>
+              <th class="px-3 py-2 text-left">Responsable</th>
+              <th class="px-3 py-2 text-left">Mitigation</th>
+              <th class="px-2 py-2 text-center edit-only">Suppr.</th>
+            </tr>
+          </thead>
+          <tbody id="vigilanceBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- TAB 4: POINTS & VIGILANCE -->
-    <section id="tab-vigilance" class="tab-panel hidden space-y-3">
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold">Points &amp; Vigilance (Risques / Actions)</h2>
-          <div id="vigilanceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
-        </div>
-        <div class="p-4 space-y-3">
-          <form onsubmit="addVigilance(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
-            <input id="vigTitle" type="text" required placeholder="Point de vigilance / Risque" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <select id="vigCat" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
-              <option>Technique</option><option>Réseau</option><option>Stockage</option><option>Organisation</option><option>Sécurité</option>
-            </select>
-            <select id="vigSeverity" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
-              <option>Critique</option><option>Élevée</option><option selected>Moyenne</option><option>Faible</option>
-            </select>
-            <input id="vigOwner" type="text" placeholder="Responsable" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Ajouter</button>
-            <input id="vigMitigation" type="text" placeholder="Plan de mitigation / action préventive" class="md:col-span-6 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-          </form>
-          <div class="overflow-x-auto border border-slate-200 rounded-lg">
-            <table class="w-full text-xs border-collapse min-w-[750px]">
-              <thead class="bg-slate-100 text-slate-700">
-                <tr>
-                  <th class="px-3 py-2 text-left">Point / Risque</th>
-                  <th class="px-3 py-2 text-left">Catégorie</th>
-                  <th class="px-3 py-2 text-center">Criticité</th>
-                  <th class="px-3 py-2 text-center">Statut</th>
-                  <th class="px-3 py-2 text-left">Responsable</th>
-                  <th class="px-3 py-2 text-left">Mitigation</th>
-                  <th class="px-2 py-2 text-center edit-only">Action</th>
-                </tr>
-              </thead>
-              <tbody id="vigilanceBody" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 5: DOCUMENTATION & NOTES -->
-    <section id="tab-docs" class="tab-panel hidden space-y-3">
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold">Documentation Technique par Phase (P1–P9)</h2>
+    <!-- VIEW: DOCUMENTATION & NOTES -->
+    <section id="view-docs" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="border border-slate-300 rounded-md overflow-hidden">
+        <div class="corp-sub px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-sm">Documentation par Phase (P1 &rarr; P9)</h2>
           <div id="phaseDocStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
         </div>
-        <div id="phaseDocFilters" class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap gap-1.5"></div>
+        <div id="phaseDocFilters" class="p-2.5 bg-white border-b border-slate-200 flex flex-wrap gap-1.5"></div>
         <div id="phaseDocList"></div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-          <div class="corp-header px-4 py-2 flex items-center justify-between">
-            <h3 class="text-xs font-bold">Pièces jointes globales</h3>
-            <span id="filesCount" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/20">0 fichier(s)</span>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="border border-slate-300 rounded-md overflow-hidden">
+          <div class="corp-sub px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold">Notes &amp; Journal</span>
+            <div id="noteFilters" class="flex flex-wrap gap-1 text-[10px]"></div>
           </div>
-          <div class="p-3 space-y-3 text-xs">
-            <div id="dropZone" class="edit-only border-2 border-dashed border-slate-300 rounded-lg p-4 text-center text-slate-500 transition">
-              Glissez-déposez des fichiers ici ou
-              <label class="text-[#1B5E7B] font-semibold underline cursor-pointer ml-1">
-                parcourir
+          <div class="p-3 space-y-2.5 bg-slate-50">
+            <form onsubmit="addNote(event)" class="edit-only flex gap-2">
+              <select id="noteTag" class="px-2 py-1 rounded border border-slate-300 bg-white text-[11px]">
+                <option value="Technique">Technique</option>
+                <option value="Risque">Risque</option>
+                <option value="Décision">Décision</option>
+                <option value="Réunion">Réunion</option>
+                <option value="Idée">Idée</option>
+              </select>
+              <input id="noteText" type="text" required placeholder="Ajouter une note..." class="flex-1 px-2.5 py-1 rounded border border-slate-300 bg-white text-[11px]" />
+              <button type="submit" class="px-3 py-1 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+</button>
+            </form>
+            <div id="notesList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="border border-slate-300 rounded-md overflow-hidden">
+          <div class="corp-sub px-3 py-2 flex items-center justify-between">
+            <span class="font-bold">Fichiers &amp; Pièces jointes</span>
+            <span id="filesCount" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">0 fichier(s)</span>
+          </div>
+          <div class="p-3 space-y-3 bg-slate-50">
+            <div id="dropZone" class="edit-only border-2 border-dashed border-slate-300 rounded-md p-4 text-center bg-white transition">
+              <p class="text-slate-600 mb-2">Glissez-déposez vos fichiers ici</p>
+              <label class="inline-block px-3 py-1 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">
+                Parcourir
                 <input type="file" multiple onchange="handleFiles(this.files)" class="hidden" />
               </label>
             </div>
             <div id="filesList" class="space-y-1.5"></div>
           </div>
         </div>
-
-        <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-          <div class="corp-header px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-bold">Notes rapides (Documentation)</h3>
-            <div id="noteFilters" class="flex flex-wrap gap-1 text-[10px]"></div>
-          </div>
-          <div class="p-3 space-y-2.5 text-xs">
-            <form onsubmit="addNote(event)" class="edit-only flex flex-wrap gap-2">
-              <input id="noteText" type="text" required placeholder="Écrire une note..." class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded border border-slate-300 outline-none focus:border-[#1B5E7B]" />
-              <select id="noteTag" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
-                <option value="Technique">Technique</option><option value="Risque">Risque</option><option value="Décision">Décision</option><option value="Réunion">Réunion</option><option value="Idée">Idée</option>
-              </select>
-              <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Ajouter</button>
-            </form>
-            <div id="notesList" class="space-y-2 max-h-[300px] overflow-y-auto"></div>
-          </div>
-        </div>
       </div>
     </section>
 
-    <!-- TAB 6: NOTES WORKSPACE -->
-    <section id="tab-notes" class="tab-panel hidden space-y-3">
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold">Espace Notes &amp; Mémo Technique</h2>
-          <div id="notesWorkspaceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
-        </div>
-        <div class="p-4 space-y-3">
-          <form onsubmit="addWorkspaceNote(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
-              <input id="wsNoteTitle" type="text" required placeholder="Titre de la note" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]" />
-              <select id="wsNoteTag" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
-                <option value="Technique">Technique</option><option value="Risque">Risque</option><option value="Décision">Décision</option><option value="Réunion">Réunion</option><option value="Idée">Idée</option>
-              </select>
-              <select id="wsNotePhase" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
-                <option value="">Aucune phase</option>
-                <option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option>
-                <option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option>
-                <option value="P7">P7</option><option value="P8">P8</option><option value="P9">P9</option>
-              </select>
-            </div>
-            <textarea id="wsNoteText" rows="2" required placeholder="Contenu de la note..." class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]"></textarea>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
-                <input id="wsNotePinned" type="checkbox" class="rounded border-slate-300" />
-                Épingler en haut
-              </label>
-              <button type="submit" class="px-3.5 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Enregistrer la note</button>
-            </div>
-          </form>
-
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-1.5" id="wsNoteTagFilters"></div>
-            <input id="notesSearch" type="text" oninput="renderNotesWorkspace()" placeholder="Rechercher dans les notes..." class="px-2.5 py-1 rounded border border-slate-300 text-xs outline-none focus:border-[#1B5E7B]" />
-          </div>
-          <div id="wsNotePhaseFilters" class="flex flex-wrap gap-1"></div>
-          <div id="notesWorkspaceList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
-        </div>
+    <!-- VIEW: NOTES WORKSPACE -->
+    <section id="view-notes" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Espace Notes &amp; Journal de bord</h2>
+        <div id="notesWorkspaceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
       </div>
+      <form onsubmit="addWorkspaceNote(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+          <input id="wsNoteTitle" type="text" required placeholder="Titre de la note" class="lg:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+          <select id="wsNoteTag" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+            <option value="Technique">Technique</option>
+            <option value="Risque">Risque</option>
+            <option value="Décision">Décision</option>
+            <option value="Réunion">Réunion</option>
+            <option value="Idée">Idée</option>
+          </select>
+          <select id="wsNotePhase" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+            <option value="">Aucune phase</option>
+            <option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option>
+            <option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option>
+            <option value="P7">P7</option><option value="P8">P8</option><option value="P9">P9</option>
+          </select>
+          <label class="flex items-center gap-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white cursor-pointer">
+            <input id="wsNotePinned" type="checkbox" class="rounded border-slate-300" />
+            <span>Épingler</span>
+          </label>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="wsNoteText" type="text" required placeholder="Contenu de la note..." class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+          <button type="submit" class="px-4 py-1.5 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+ Ajouter la note</button>
+        </div>
+      </form>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="wsNoteTagFilters" class="flex flex-wrap gap-1.5"></div>
+        <div id="wsNotePhaseFilters" class="flex flex-wrap gap-1"></div>
+        <input id="notesSearch" type="text" oninput="renderNotesWorkspace()" placeholder="Rechercher..." class="px-2.5 py-1 rounded border border-slate-300 text-[11px] outline-none" />
+      </div>
+      <div id="notesWorkspaceList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- TAB 7: ÉQUIPE -->
-    <section id="tab-team" class="tab-panel hidden space-y-3">
-      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold">Équipe Projet &amp; Gouvernance</h2>
-          <div id="teamStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
-        </div>
-        <div class="p-4 space-y-3">
-          <form onsubmit="addTeamMember(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
-            <input id="tmName" type="text" required placeholder="Nom complet" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <input id="tmRole" type="text" required placeholder="Rôle / Fonction" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <select id="tmStatus" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
-              <option>Disponible</option><option>Occupé</option><option>Absent</option>
-            </select>
-            <input id="tmScope" type="text" placeholder="Périmètre / Responsabilités" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
-            <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Ajouter membre</button>
-          </form>
-          <div id="teamList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
-        </div>
+    <!-- VIEW: ÉQUIPE -->
+    <section id="view-team" class="tab-view hidden p-3 sm:p-4 space-y-4 text-xs">
+      <div class="corp-sub px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm">Équipe Projet</h2>
+        <div id="teamStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
       </div>
+      <form onsubmit="addTeamMember(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        <input id="tmName" type="text" required placeholder="Nom complet" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <input id="tmRole" type="text" required placeholder="Poste / Rôle" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <select id="tmStatus" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+          <option value="Disponible">Disponible</option>
+          <option value="Occupé">Occupé</option>
+          <option value="Absent">Absent</option>
+        </select>
+        <input id="tmScope" type="text" placeholder="Périmètre / Responsabilités" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] text-white font-semibold cursor-pointer">+ Ajouter</button>
+      </form>
+      <div id="teamList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
     </section>
-
   </div>
 
   <!-- Phase Edit Modal -->
-  <div id="phaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
-    <div class="bg-white rounded-xl border border-slate-300 shadow-2xl w-full max-w-lg overflow-hidden">
-      <div class="corp-header px-4 py-3 flex items-center justify-between">
-        <h3 id="modalTitle" class="text-sm font-bold">Modifier Phase</h3>
+  <div id="phaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="bg-white rounded-lg shadow-xl border border-slate-300 w-full max-w-lg overflow-hidden text-xs">
+      <div class="corp-header px-4 py-2.5 flex items-center justify-between">
+        <h3 id="modalTitle" class="font-bold text-sm">Modifier la phase</h3>
         <button type="button" onclick="closeModal()" class="text-white/80 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
       </div>
-      <form onsubmit="savePhase(event)" class="p-4 space-y-3 text-xs">
-        <input id="editPhaseId" type="hidden" />
+      <form onsubmit="savePhase(event)" class="p-4 space-y-3">
+        <input type="hidden" id="editPhaseId" />
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Nom de la phase</label>
-          <input id="editName" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+          <input id="editName" type="text" required class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Début (JJ/MM)</label>
-            <input id="editDebutStr" type="text" oninput="syncFromDebutStr()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editDebutStr" type="text" required oninput="syncFromDebutStr()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Durée (j)</label>
-            <input id="editDuree" type="number" min="1" max="30" oninput="syncFromDuree()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editDuree" type="number" min="1" required oninput="syncEndDayFromDuree()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Fin (JJ/MM)</label>
-            <input id="editFinStr" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editFinStr" type="text" required oninput="syncFromFinStr()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jour début Gantt (1–30)</label>
-            <input id="editStartDay" type="number" min="1" max="30" oninput="syncFromStartDay()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editStartDay" type="number" min="1" max="30" required oninput="syncDatesFromDays()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jour fin Gantt (1–30)</label>
-            <input id="editEndDay" type="number" min="1" max="30" oninput="syncFromEndDay()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+            <input id="editEndDay" type="number" min="1" max="30" required oninput="syncDureeFromDays()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Statut</label>
-            <select id="editStatus" onchange="syncColorWithStatus()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
-              <option value="Terminé">Terminé</option>
-              <option value="En cours">En cours</option>
+            <select id="editStatus" onchange="syncColorWithStatus()" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
               <option value="À venir">À venir</option>
+              <option value="En cours">En cours</option>
+              <option value="Terminé">Terminé</option>
             </select>
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Couleur de barre</label>
-            <select id="editColor" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
-              <option value="bar-green">Vert (Terminé)</option>
+            <select id="editColor" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
               <option value="bar-blue">Bleu (En cours)</option>
               <option value="bar-orange">Orange (À venir)</option>
+              <option value="bar-green">Vert (Terminé)</option>
             </select>
           </div>
         </div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
-          <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer">Annuler</button>
-          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Enregistrer</button>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">Annuler</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Enregistrer</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Reset Confirmation Modal -->
-  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
-    <div class="bg-white rounded-xl border border-slate-300 shadow-2xl w-full max-w-sm overflow-hidden">
-      <div class="bg-red-600 text-white px-4 py-3 flex items-center justify-between">
-        <h3 class="text-sm font-bold">Réinitialiser le portail</h3>
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="bg-white rounded-lg shadow-xl border border-slate-300 w-full max-w-sm overflow-hidden text-xs">
+      <div class="bg-red-600 text-white px-4 py-2.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm">Réinitialiser les données</h3>
         <button type="button" onclick="closeResetModal()" class="text-white/80 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
       </div>
-      <div class="p-4 text-xs text-slate-700 space-y-3">
-        <p>Voulez-vous vraiment restaurer les données par défaut du projet ? Toutes vos modifications locales seront écrasées.</p>
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
-          <button type="button" onclick="closeResetModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold cursor-pointer">Annuler</button>
-          <button type="button" onclick="confirmReset()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer">Réinitialiser</button>
+      <div class="p-4 space-y-3">
+        <p class="text-slate-700 leading-relaxed">Êtes-vous sûr de vouloir réinitialiser tout le portail PMO aux valeurs par défaut ? Les modifications non exportées seront perdues.</p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeResetModal()" class="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">Annuler</button>
+          <button type="button" onclick="confirmReset()" class="px-4 py-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer">Réinitialiser</button>
         </div>
       </div>
     </div>
@@ -662,14 +554,6 @@
 
   <script>
     const STORAGE_KEY = 'pmo_nutanix_proxmox_portal_full_v1';
-    const AUTH_KEY = 'pmo_auth_user_v1';
-    const TODAY_DAY_INDEX = 3; // Mercredi 30/12/2026 = J3
-    const USERS = {
-      ayoub: { pass: 'admin123', name: 'Ayoub BEN MOUSSA', role: 'admin', label: 'Admin' },
-      soufiane: { pass: 'admin123', name: 'Soufiane Bouchtita', role: 'admin', label: 'Admin' },
-      tman: { pass: 'TMAN123', name: 'Équipe TMAN', role: 'viewer', label: 'Lecture seule' }
-    };
-    let currentUser = null;
     let memoryFallback = null;
     let usingLocalStorage = true;
     let currentTab = 'dashboard';
@@ -680,70 +564,6 @@
     let activePhaseDocFilter = 'Toutes';
     let isPresentation = false;
     let saveBadgeTimer = null;
-
-    // 30 business days starting Monday 28/12/2026 (J1)
-    const GANTT_DATES = (() => {
-      const dates = [];
-      const cur = new Date(2026, 11, 28); // 28 Dec 2026
-      while (dates.length < 30) {
-        const dow = cur.getDay();
-        if (dow !== 0 && dow !== 6) {
-          const dd = String(cur.getDate()).padStart(2, '0');
-          const mm = String(cur.getMonth() + 1).padStart(2, '0');
-          dates.push(`${dd}/${mm}`);
-        }
-        cur.setDate(cur.getDate() + 1);
-      }
-      return dates;
-    })();
-
-    function dateStrToDayIndex(str) {
-      if (!str) return null;
-      const clean = str.trim();
-      const idx = GANTT_DATES.indexOf(clean);
-      return idx >= 0 ? idx + 1 : null;
-    }
-
-    function dayIndexToDateStr(day) {
-      const clamped = Math.max(1, Math.min(30, Math.round(day)));
-      return GANTT_DATES[clamped - 1];
-    }
-
-    function syncFromDebutStr() {
-      const debutStr = document.getElementById('editDebutStr').value.trim();
-      const startDay = dateStrToDayIndex(debutStr);
-      if (startDay) {
-        document.getElementById('editStartDay').value = startDay;
-        const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
-        const endDay = Math.min(30, startDay + duree - 1);
-        document.getElementById('editEndDay').value = endDay;
-        document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
-      }
-    }
-
-    function syncFromDuree() {
-      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
-      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
-      const endDay = Math.min(30, startDay + duree - 1);
-      document.getElementById('editEndDay').value = endDay;
-      document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
-    }
-
-    function syncFromStartDay() {
-      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
-      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
-      const endDay = Math.min(30, startDay + duree - 1);
-      document.getElementById('editDebutStr').value = dayIndexToDateStr(startDay);
-      document.getElementById('editEndDay').value = endDay;
-      document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
-    }
-
-    function syncFromEndDay() {
-      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
-      const endDay = Math.max(startDay, Math.min(30, Number(document.getElementById('editEndDay').value) || startDay));
-      document.getElementById('editDuree').value = endDay - startDay + 1;
-      document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
-    }
 
     // Default Project State
     const DEFAULT_STATE = {
@@ -1066,10 +886,9 @@
         {
           id: 2,
           name: 'Ayoub BEN MOUSSA',
-          role: 'Réalisateur — Exécution du projet • Infrastructure and Technology',
+          role: 'Réalisateur — Exécution complète du projet',
           raci: 'R',
           status: 'Disponible',
-          photo: 'ayoub.png',
           scope: 'Réalisation complète de bout en bout (P1–P9) : Étude, IPMI, Proxmox VE 9.3, LACP, Ceph, Migration, Tests, Réplication & Prod'
         },
         {
@@ -1091,24 +910,82 @@
       ]
     };
 
-    function cloneDefaults() {
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    // Safe Storage Wrapper (in-memory fallback if localStorage is blocked)
+    // Build the 30 business days map (J1 = Mon 28/12/2026)
+    const PROJECT_START_DATE = new Date(2026, 11, 28); // 28 Dec 2026
+    const GANTT_DATES = (() => {
+      const list = [];
+      const cur = new Date(PROJECT_START_DATE);
+      while (list.length < 30) {
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) {
+          const dd = String(cur.getDate()).padStart(2, '0');
+          const mm = String(cur.getMonth() + 1).padStart(2, '0');
+          list.push(`${dd}/${mm}`);
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      return list;
+    })();
+
+    function dateStrToGanttDay(str) {
+      const clean = String(str || '').trim();
+      const idx = GANTT_DATES.indexOf(clean);
+      if (idx !== -1) return idx + 1;
+      const parts = clean.split('/');
+      if (parts.length !== 2) return null;
+      const dd = Number(parts[0]);
+      const mm = Number(parts[1]);
+      if (!dd || !mm) return null;
+      const yyyy = mm >= 12 ? 2026 : 2027;
+      const target = new Date(yyyy, mm - 1, dd);
+      let count = 0;
+      const cur = new Date(PROJECT_START_DATE);
+      for (let i = 0; i < 60 && count < 30; i++) {
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) {
+          count++;
+          if (cur >= target) return count;
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      return 30;
     }
 
-    function normalizeState(parsed) {
-      return {
-        meta: { ...cloneDefaults().meta, ...(parsed.meta || {}) },
-        rag: Array.isArray(parsed.rag) ? parsed.rag : cloneDefaults().rag,
-        phases: Array.isArray(parsed.phases) ? parsed.phases : cloneDefaults().phases,
-        pmo: Array.isArray(parsed.pmo) ? parsed.pmo : cloneDefaults().pmo,
-        meetings: Array.isArray(parsed.meetings) ? parsed.meetings : cloneDefaults().meetings,
-        pvs: Array.isArray(parsed.pvs) ? parsed.pvs : cloneDefaults().pvs,
-        vigilance: Array.isArray(parsed.vigilance) ? parsed.vigilance : cloneDefaults().vigilance,
-        notes: Array.isArray(parsed.notes) ? parsed.notes : cloneDefaults().notes,
-        files: Array.isArray(parsed.files) ? parsed.files : [],
-        phaseDocs: Array.isArray(parsed.phaseDocs) && parsed.phaseDocs.length ? parsed.phaseDocs : cloneDefaults().phaseDocs,
-        team: Array.isArray(parsed.team) && parsed.team.length ? parsed.team : cloneDefaults().team
-      };
+    function ganttDayToDateStr(day) {
+      const idx = Math.max(1, Math.min(30, Number(day) || 1)) - 1;
+      return GANTT_DATES[idx] || '28/12';
+    }
+
+    function syncFromDebutStr() {
+      const day = dateStrToGanttDay(document.getElementById('editDebutStr').value);
+      if (!day) return;
+      document.getElementById('editStartDay').value = day;
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      const endDay = Math.min(30, day + duree - 1);
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editFinStr').value = ganttDayToDateStr(endDay);
+    }
+
+    function syncFromFinStr() {
+      const endDay = dateStrToGanttDay(document.getElementById('editFinStr').value);
+      if (!endDay) return;
+      const startDay = Math.max(1, Math.min(endDay, Number(document.getElementById('editStartDay').value) || 1));
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editDuree').value = endDay - startDay + 1;
+    }
+
+    function syncDatesFromDays() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      const endDay = Math.min(30, startDay + duree - 1);
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editDebutStr').value = ganttDayToDateStr(startDay);
+      document.getElementById('editFinStr').value = ganttDayToDateStr(endDay);
+    }
+
+    function cloneDefaults() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
     function loadState() {
@@ -1116,42 +993,118 @@
         if (typeof window !== 'undefined' && window.localStorage) {
           const raw = window.localStorage.getItem(STORAGE_KEY);
           if (raw) {
+            const parsed = JSON.parse(raw);
             usingLocalStorage = true;
-            return normalizeState(JSON.parse(raw));
+            return {
+              meta: { ...cloneDefaults().meta, ...(parsed.meta || {}) },
+              rag: Array.isArray(parsed.rag) ? parsed.rag : cloneDefaults().rag,
+              phases: Array.isArray(parsed.phases) ? parsed.phases : cloneDefaults().phases,
+              pmo: Array.isArray(parsed.pmo) ? parsed.pmo : cloneDefaults().pmo,
+              meetings: Array.isArray(parsed.meetings) ? parsed.meetings : cloneDefaults().meetings,
+              pvs: Array.isArray(parsed.pvs) ? parsed.pvs : cloneDefaults().pvs,
+              vigilance: Array.isArray(parsed.vigilance) ? parsed.vigilance : cloneDefaults().vigilance,
+              notes: Array.isArray(parsed.notes) ? parsed.notes : cloneDefaults().notes,
+              files: Array.isArray(parsed.files) ? parsed.files : [],
+              phaseDocs: Array.isArray(parsed.phaseDocs) && parsed.phaseDocs.length ? parsed.phaseDocs : cloneDefaults().phaseDocs,
+              team: Array.isArray(parsed.team) && parsed.team.length ? parsed.team : cloneDefaults().team
+            };
           }
         }
       } catch (e) {
         usingLocalStorage = false;
       }
 
-      // Fallback: window.name persists across page reloads in sandboxed iframes
+      // Fallback: try window.name if localStorage is blocked by browser/iframe sandbox
       try {
-        if (typeof window !== 'undefined' && window.name && window.name.startsWith('PMO_STATE:')) {
-          const raw = window.name.slice('PMO_STATE:'.length);
-          usingLocalStorage = false;
-          return normalizeState(JSON.parse(raw));
+        if (typeof window !== 'undefined' && window.name && window.name.startsWith(STORAGE_KEY + ':')) {
+          const raw = window.name.slice((STORAGE_KEY + ':').length);
+          const parsed = JSON.parse(raw);
+          return {
+            meta: { ...cloneDefaults().meta, ...(parsed.meta || {}) },
+            rag: Array.isArray(parsed.rag) ? parsed.rag : cloneDefaults().rag,
+            phases: Array.isArray(parsed.phases) ? parsed.phases : cloneDefaults().phases,
+            pmo: Array.isArray(parsed.pmo) ? parsed.pmo : cloneDefaults().pmo,
+            meetings: Array.isArray(parsed.meetings) ? parsed.meetings : cloneDefaults().meetings,
+            pvs: Array.isArray(parsed.pvs) ? parsed.pvs : cloneDefaults().pvs,
+            vigilance: Array.isArray(parsed.vigilance) ? parsed.vigilance : cloneDefaults().vigilance,
+            notes: Array.isArray(parsed.notes) ? parsed.notes : cloneDefaults().notes,
+            files: Array.isArray(parsed.files) ? parsed.files : [],
+            phaseDocs: Array.isArray(parsed.phaseDocs) && parsed.phaseDocs.length ? parsed.phaseDocs : cloneDefaults().phaseDocs,
+            team: Array.isArray(parsed.team) && parsed.team.length ? parsed.team : cloneDefaults().team
+          };
         }
       } catch (e) {
-        // ignore
+        // Ignore fallback parse error
       }
 
       return memoryFallback ? JSON.parse(JSON.stringify(memoryFallback)) : cloneDefaults();
     }
 
+    function saveState() {
+      const serialized = JSON.stringify(state);
+      memoryFallback = JSON.parse(serialized);
+      let savedMode = 'memory';
+
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(STORAGE_KEY, serialized);
+          usingLocalStorage = true;
+          savedMode = 'localStorage';
+        }
+      } catch (e) {
+        usingLocalStorage = false;
+        // Fallback to window.name so changes survive a refresh in the same tab
+        try {
+          if (typeof window !== 'undefined') {
+            window.name = STORAGE_KEY + ':' + serialized;
+            savedMode = 'window.name';
+          }
+        } catch (err) {
+          savedMode = 'memory';
+        }
+      }
+
+      const indicator = document.getElementById('save-indicator');
+      if (indicator) {
+        indicator.textContent = savedMode === 'localStorage' ? 'Enregistré' : 'Enregistré (session)';
+        indicator.classList.remove('opacity-0');
+        indicator.classList.add('opacity-100');
+        clearTimeout(saveBadgeTimer);
+        saveBadgeTimer = setTimeout(() => {
+          indicator.classList.remove('opacity-100');
+          indicator.classList.add('opacity-0');
+        }, 1800);
+      }
+
+      const storageEl = document.getElementById('storage-mode-label');
+      if (storageEl) {
+        storageEl.textContent = savedMode === 'localStorage'
+          ? 'Sauvegarde locale active (localStorage)'
+          : savedMode === 'window.name'
+            ? 'Sauvegarde session active (résiste au rafraîchissement — utilisez Exporter JSON pour backup définitif)'
+            : 'Mode mémoire uniquement (localStorage restreint — utilisez Exporter JSON)';
+      }
+    }
+
     let state = loadState();
 
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
     function escapeHTML(str) {
-      return String(str ?? '')
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/"/g, '&quot;');
     }
 
-    function nextRAG(val) {
-      const order = ['G', 'A', 'R'];
-      return order[(order.indexOf(val) + 1) % order.length];
+    function nextRAG(v) {
+      return v === 'G' ? 'A' : v === 'A' ? 'R' : 'G';
     }
 
     function formatDisplayDate(iso) {
@@ -1160,169 +1113,64 @@
       return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(saveBadgeTimer);
-      saveBadgeTimer = setTimeout(() => el.classList.add('hidden'), 2600);
-    }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      document.querySelectorAll('.tab-panel').forEach(panel => {
-        panel.classList.toggle('hidden', panel.id !== `tab-${tab}`);
-      });
+    // Tab Navigation
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById(`view-${tabId}`);
+      if (target) target.classList.remove('hidden');
       document.querySelectorAll('.nav-tab').forEach(btn => {
-        const isActive = btn.dataset.tab === tab;
-        btn.classList.toggle('nav-tab-active', isActive);
+        btn.classList.toggle('nav-tab-active', btn.dataset.tab === tabId);
       });
     }
 
     function updateNavBadges() {
-      const setBadge = (id, count) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = count;
-      };
-      setBadge('badge-meetings', (state.meetings || []).length);
-      setBadge('badge-pvs', (state.pvs || []).length);
-      setBadge('badge-vigilance', (state.vigilance || []).filter(v => v.status !== 'Résolu').length);
-      setBadge('badge-notes', (state.notes || []).length);
-      setBadge('badge-team', (state.team || []).length);
-      const totalFiles = (state.files || []).length + (state.phaseDocs || []).reduce((s, d) => s + (d.files || []).length, 0);
-      setBadge('badge-docs', totalFiles);
+      document.getElementById('badge-meetings').textContent = state.meetings.length;
+      document.getElementById('badge-pvs').textContent = state.pvs.length;
+      const openVig = state.vigilance.filter(v => v.status !== 'Résolu').length;
+      const vigBadge = document.getElementById('badge-vigilance');
+      vigBadge.textContent = openVig;
+      vigBadge.className = 'ml-1 px-1.5 py-0.5 text-[10px] rounded-full font-semibold ' +
+        (openVig > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+      const phaseFilesCount = (state.phaseDocs || []).reduce((sum, pd) => sum + (pd.files ? pd.files.length : 0), 0);
+      document.getElementById('badge-docs').textContent = state.notes.length + state.files.length + phaseFilesCount;
+      const notesBadge = document.getElementById('badge-notes');
+      if (notesBadge) notesBadge.textContent = state.notes.length;
+      const teamBadge = document.getElementById('badge-team');
+      if (teamBadge) teamBadge.textContent = (state.team || []).length;
     }
 
-    function saveState() {
-      const serialized = JSON.stringify(state);
-      memoryFallback = JSON.parse(serialized);
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(STORAGE_KEY, serialized);
-          usingLocalStorage = true;
-        }
-      } catch (e) {
-        usingLocalStorage = false;
-      }
-      try {
-        if (typeof window !== 'undefined') {
-          window.name = 'PMO_STATE:' + serialized;
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-
-    function isReadOnly() {
-      return isPresentation || !currentUser || currentUser.role !== 'admin';
-    }
-
-    function applyAuthUI() {
-      const overlay = document.getElementById('loginOverlay');
-      const root = document.getElementById('dashboardRoot');
-      const badgeWrap = document.getElementById('userBadgeWrap');
-      const badge = document.getElementById('userBadge');
-
-      if (!currentUser) {
-        if (overlay) overlay.classList.remove('hidden');
-        if (badgeWrap) { badgeWrap.classList.add('hidden'); badgeWrap.classList.remove('flex'); }
-        return;
-      }
-
-      if (overlay) overlay.classList.add('hidden');
-      if (root) root.classList.toggle('readonly-mode', currentUser.role !== 'admin');
-      if (badgeWrap) { badgeWrap.classList.remove('hidden'); badgeWrap.classList.add('flex'); }
-      if (badge) {
-        badge.textContent = `${currentUser.name} • ${currentUser.label}`;
-        badge.className = currentUser.role === 'admin'
-          ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200'
-          : 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200';
-      }
-    }
-
-    function loadAuth() {
-      try {
-        const raw = window.sessionStorage.getItem(AUTH_KEY) || window.localStorage.getItem(AUTH_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.username && USERS[parsed.username]) {
-            currentUser = { username: parsed.username, ...USERS[parsed.username] };
-          }
-        }
-      } catch (e) {
-        // ignore
-      }
-      applyAuthUI();
-    }
-
-    function handleLogin(e) {
-      e.preventDefault();
-      const user = (document.getElementById('loginUser').value || '').trim().toLowerCase();
-      const pass = document.getElementById('loginPass').value || '';
-      const errEl = document.getElementById('loginError');
-
-      if (USERS[user] && USERS[user].pass === pass) {
-        currentUser = { username: user, ...USERS[user] };
-        try {
-          window.sessionStorage.setItem(AUTH_KEY, JSON.stringify({ username: user }));
-          window.localStorage.setItem(AUTH_KEY, JSON.stringify({ username: user }));
-        } catch (err) {
-          // ignore
-        }
-        if (errEl) errEl.classList.add('hidden');
-        applyAuthUI();
-        showToast(`Bienvenue ${currentUser.name} (${currentUser.label})`);
-      } else {
-        if (errEl) errEl.classList.remove('hidden');
-      }
-    }
-
-    function logout() {
-      currentUser = null;
-      try {
-        window.sessionStorage.removeItem(AUTH_KEY);
-        window.localStorage.removeItem(AUTH_KEY);
-      } catch (err) {
-        // ignore
-      }
-      const userEl = document.getElementById('loginUser');
-      const passEl = document.getElementById('loginPass');
-      if (userEl) userEl.value = '';
-      if (passEl) passEl.value = '';
-      applyAuthUI();
-      showToast('Déconnecté');
-    }
-
+    // Metadata updates
     function updateMeta(key, value) {
-      if (isReadOnly()) return;
       state.meta[key] = value.trim();
       saveState();
       renderAll();
     }
 
     function cyclePriority() {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       const list = ['Élevée', 'Moyenne', 'Faible'];
       state.meta.priorite = list[(list.indexOf(state.meta.priorite) + 1) % list.length];
       saveState();
       renderAll();
     }
 
+    // RAG & PMO toggles
     function toggleRAG(idx) {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       state.rag[idx].value = nextRAG(state.rag[idx].value);
       saveState();
       renderAll();
     }
 
     function togglePMO(idx) {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       state.pmo[idx].value = nextRAG(state.pmo[idx].value);
       saveState();
       renderAll();
     }
 
+    // Presentation mode
     function togglePresentation() {
       isPresentation = !isPresentation;
       document.getElementById('dashboardRoot').classList.toggle('presentation-mode', isPresentation);
@@ -1335,7 +1183,7 @@
 
     // Phase Modal
     function openPhaseModal(id) {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       const p = state.phases.find(x => x.id === id);
       if (!p) return;
       document.getElementById('editPhaseId').value = p.id;
@@ -1368,6 +1216,18 @@
       else color.value = 'bar-orange';
     }
 
+    function syncEndDayFromDuree() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      document.getElementById('editEndDay').value = Math.min(30, startDay + duree - 1);
+    }
+
+    function syncDureeFromDays() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const endDay = Math.max(startDay, Math.min(30, Number(document.getElementById('editEndDay').value) || startDay));
+      document.getElementById('editDuree').value = endDay - startDay + 1;
+    }
+
     function savePhase(e) {
       e.preventDefault();
       const id = Number(document.getElementById('editPhaseId').value);
@@ -1392,60 +1252,6 @@
       showToast(`${p.code} mise à jour`);
     }
 
-    // Export / Import / Reset
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `pmo_nutanix_proxmox_${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Export JSON téléchargé');
-    }
-
-    function importJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!parsed || !parsed.phases || !parsed.rag) throw new Error('Format invalide');
-          state = normalizeState(parsed);
-          saveState();
-          renderAll();
-          showToast('Données importées avec succès');
-        } catch (err) {
-          showToast('Erreur : fichier JSON invalide');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    }
-
-    function openResetModal() {
-      const m = document.getElementById('resetModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-
-    function closeResetModal() {
-      const m = document.getElementById('resetModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    function confirmReset() {
-      state = cloneDefaults();
-      saveState();
-      closeResetModal();
-      renderAll();
-      showToast('Données réinitialisées');
-    }
-
     // Meetings CRUD
     function addMeeting(e) {
       e.preventDefault();
@@ -1468,7 +1274,7 @@
     }
 
     function cycleMeetingStatus(id) {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       const item = state.meetings.find(m => m.id === id);
       if (!item) return;
       const order = ['Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
@@ -1555,7 +1361,7 @@
     }
 
     function cycleVigStatus(id) {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       const item = state.vigilance.find(v => v.id === id);
       if (!item) return;
       const order = ['Ouvert', 'En cours', 'Résolu'];
@@ -1726,7 +1532,7 @@
     }
 
     function togglePhaseCheck(phaseId, checkId) {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       const pd = state.phaseDocs.find(p => p.id === phaseId);
       if (!pd) return;
       const item = pd.checklist.find(c => c.id === checkId);
@@ -1808,7 +1614,7 @@
     }
 
     function cycleTeamStatus(id) {
-      if (isReadOnly()) return;
+      if (isPresentation) return;
       const m = (state.team || []).find(x => x.id === id);
       if (!m) return;
       const order = ['Disponible', 'Occupé', 'Absent'];
@@ -1817,54 +1623,83 @@
       renderTeam();
     }
 
-    function handleTeamPhotoUpload(event, id) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const m = (state.team || []).find(x => x.id === id);
-        if (!m) return;
-        m.photo = ev.target.result;
-        saveState();
-        renderTeam();
-        showToast(`Photo mise à jour pour ${m.name}`);
-      };
-      reader.readAsDataURL(file);
-      event.target.value = '';
-    }
-
     function deleteTeamMember(id) {
       state.team = (state.team || []).filter(x => x.id !== id);
       saveState();
       renderAll();
     }
 
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pmo_nutanix_proxmox_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export JSON téléchargé');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !parsed.phases || !parsed.rag) throw new Error('Format invalide');
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast('Données importées avec succès');
+        } catch (err) {
+          showToast('Erreur : fichier JSON invalide');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      state = cloneDefaults();
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Données réinitialisées');
+    }
+
     // Render Functions
     function renderMeta() {
-      const set = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = val;
-      };
-      set('meta-nom', state.meta.nom);
-      set('meta-directeur', state.meta.directeur);
-      set('meta-debut', state.meta.debut);
-      set('meta-fin', state.meta.fin);
-      set('meta-realise', state.meta.realise);
-      set('meta-sponsor', state.meta.sponsor);
-      set('meta-supervision', state.meta.supervision);
-      set('statutActuelText', state.meta.statutActuelText);
+      document.getElementById('meta-nom').innerText = state.meta.nom;
+      document.getElementById('meta-directeur').innerText = state.meta.directeur;
+      document.getElementById('meta-debut').innerText = state.meta.debut;
+      document.getElementById('meta-fin').innerText = state.meta.fin;
+      document.getElementById('meta-realise').innerText = state.meta.realise;
+      document.getElementById('meta-sponsor').innerText = state.meta.sponsor;
+      document.getElementById('meta-supervision').innerText = state.meta.supervision;
+      document.getElementById('statutActuelText').innerText = state.meta.statutActuelText;
 
       const prioEl = document.getElementById('meta-priorite');
       const prioCell = document.getElementById('meta-priorite-cell');
-      if (prioEl) {
-        prioEl.innerText = state.meta.priorite;
-        const prioStyle =
-          state.meta.priorite === 'Élevée' ? 'bg-red-200 text-red-950' :
-          state.meta.priorite === 'Moyenne' ? 'bg-amber-200 text-amber-950' :
-          'bg-emerald-200 text-emerald-950';
-        if (prioCell) prioCell.className = 'p-0 border-r border-slate-300 w-[8%] ' + prioStyle.split(' ')[0];
-        prioEl.className = 'w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center ' + prioStyle;
-      }
+      prioEl.innerText = state.meta.priorite;
+      const prioStyle =
+        state.meta.priorite === 'Élevée' ? 'bg-red-200 text-red-950' :
+        state.meta.priorite === 'Moyenne' ? 'bg-amber-200 text-amber-950' :
+        'bg-emerald-200 text-emerald-950';
+      if (prioCell) prioCell.className = 'p-0 border-r border-slate-300 w-[8%] ' + prioStyle.split(' ')[0];
+      prioEl.className = 'w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center ' + prioStyle;
     }
 
     function renderRAG() {
@@ -1879,20 +1714,51 @@
 
     function renderGantt() {
       const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'];
-      let headerHtml = '';
-      for (let d = 1; d <= 30; d++) {
-        const isToday = d === TODAY_DAY_INDEX;
-        headerHtml += `<th class="border border-slate-300 py-1 px-0.5 text-[10px] w-[28px] ${isToday ? 'bg-amber-200 text-amber-950 font-bold ring-1 ring-inset ring-amber-400' : ''}">${days[(d - 1) % 5]}<br><span class="${isToday ? 'text-amber-900 font-bold' : 'text-slate-500 font-normal'}">J${d}</span></th>`;
+      const TODAY_DAY = 3; // 30/12/2026 = J3
+      const thead = document.querySelector('#ganttBody').closest('table').querySelector('thead');
+      let weekRow = `
+        <tr class="corp-header text-white text-[11px]">
+          <th rowspan="2" class="border border-slate-400/50 px-3 py-2 text-left min-w-[230px]">Phases / Jalons du Projet</th>
+          <th rowspan="2" class="border border-slate-400/50 px-2 py-2 w-[60px]">Début</th>
+          <th rowspan="2" class="border border-slate-400/50 px-2 py-2 w-[65px]">Durée (j)</th>
+          <th rowspan="2" class="border border-slate-400/50 px-2 py-2 w-[60px]">Fin</th>
+      `;
+      for (let w = 1; w <= 6; w++) {
+        weekRow += `<th colspan="5" class="border border-slate-400/50 py-1.5 px-1 text-center font-bold">Semaine ${w}</th>`;
       }
-      document.getElementById('ganttDaysHeader').innerHTML = headerHtml;
+      weekRow += `</tr>`;
 
-      let activePhaseName = null;
-      const jour = n => { const d = new Date(2026, 11, 28); d.setDate(d.getDate() + Math.floor((n - 1) / 5) * 7 + (n - 1) % 5); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); }; state.phases.forEach(p => { p.duree = Math.max(1, Math.min(Number(p.duree) || 1, 31 - p.startDay)); p.endDay = p.startDay + p.duree - 1; p.debutStr = jour(p.startDay); p.finStr = jour(p.startDay + p.duree); }); saveState(); document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
-        // Automatic status color based on TODAY_DAY_INDEX (J3 = Mer 30/12)
-        const isDone = p.endDay < TODAY_DAY_INDEX;
-        const isCurrent = p.startDay <= TODAY_DAY_INDEX && TODAY_DAY_INDEX <= p.endDay;
-        const effectiveColor = isDone ? 'bar-green' : isCurrent ? 'bar-blue' : 'bar-orange';
-        if (isCurrent) activePhaseName = p.name;
+      let dayRow = `<tr class="bg-slate-100 text-slate-700">`;
+      for (let d = 1; d <= 30; d++) {
+        const isToday = d === TODAY_DAY;
+        dayRow += `<th class="border border-slate-300 py-1 px-0.5 text-[10px] w-[28px] min-w-[28px] font-semibold ${isToday ? 'bg-amber-200 text-amber-950 ring-1 ring-inset ring-amber-400' : ''}">${days[(d - 1) % 5]}<br><span class="${isToday ? 'text-amber-900 font-bold' : 'text-slate-500 font-normal'}">J${d}</span></th>`;
+      }
+      dayRow += `</tr>`;
+
+      thead.innerHTML = weekRow + dayRow;
+
+      let activePhaseToday = null;
+      let doneCount = 0;
+
+      const jour = n => { const d = new Date(2026, 11, 28); d.setDate(d.getDate() + Math.floor((n - 1) / 5) * 7 + (n - 1) % 5); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); };
+state.phases.forEach(p => { p.duree = Math.max(1, Math.min(Number(p.duree) || 1, 31 - p.startDay)); p.endDay = p.startDay + p.duree - 1; p.debutStr = jour(p.startDay); p.finStr = jour(p.startDay + p.duree); });
+saveState();
+document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
+        // Automatic status & bar color based on TODAY_DAY (J3)
+        let effectiveStatus = p.status;
+        let effectiveColor = p.color;
+        if (p.endDay < TODAY_DAY) {
+          effectiveStatus = 'Terminé';
+          effectiveColor = 'bar-green';
+          doneCount++;
+        } else if (p.startDay <= TODAY_DAY && TODAY_DAY <= p.endDay) {
+          effectiveStatus = 'En cours';
+          effectiveColor = 'bar-blue';
+          if (!activePhaseToday) activePhaseToday = p;
+        } else {
+          effectiveStatus = 'À venir';
+          effectiveColor = 'bar-orange';
+        }
 
         let cells = '';
         for (let d = 1; d <= 30; d++) {
@@ -1905,12 +1771,12 @@
             </td>`;
             d = p.endDay;
           } else {
-            cells += `<td class="border border-slate-200 ${d === TODAY_DAY_INDEX ? 'bg-amber-50/70' : ''}"></td>`;
+            cells += `<td class="border border-slate-200"></td>`;
           }
         }
         return `
           <tr onclick="openPhaseModal(${p.id})" class="hover:bg-blue-50/60 cursor-pointer transition">
-            <td class="border border-slate-200 px-3 py-1.5 font-medium text-slate-800 ${isCurrent ? 'bg-amber-50' : ''}">${escapeHTML(p.name)}</td>
+            <td class="border border-slate-200 px-3 py-1.5 font-medium text-slate-800 ${effectiveStatus === 'En cours' ? 'bg-amber-50' : ''}">${escapeHTML(p.name)}</td>
             <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.debutStr)}</td>
             <td class="border border-slate-200 px-1.5 py-1.5 text-center font-semibold text-slate-800">${p.duree}</td>
             <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.finStr)}</td>
@@ -1919,373 +1785,10 @@
         `;
       }).join('');
 
-      const banner = document.getElementById('ganttCurrentBanner');
-      if (banner && activePhaseName) {
-        banner.textContent = `${activePhaseName} — en cours (J${TODAY_DAY_INDEX}/30)`;
-      }
-
-      const done = state.phases.filter(p => p.endDay < TODAY_DAY_INDEX || p.status === 'Terminé').length;
-      document.getElementById('realisationsCounter').innerText = `${done}/${state.phases.length} phases terminées`;
-    }
-
-    function renderPMO() {
-      document.getElementById('pmoList').innerHTML = state.pmo.map((item, i) => `
-        <div class="flex items-center justify-between px-3 py-1.5 hover:bg-slate-50">
-          <span class="text-slate-700 pr-2">${escapeHTML(item.label)}</span>
-          <button type="button" onclick="togglePMO(${i})" title="Cliquer pour changer G / A / R"
-                  class="rag-${item.value} w-7 h-6 rounded text-xs font-bold flex items-center justify-center shrink-0 hover:opacity-90 transition cursor-pointer">${item.value}</button>
-        </div>
-      `).join('');
-    }
-
-    function renderMeetings() {
-      const total = state.meetings.length;
-      const upcoming = state.meetings.filter(m => m.status === 'Planifiée' || m.status === 'Confirmée').length;
-      const completed = state.meetings.filter(m => m.status === 'Terminée').length;
-
-      document.getElementById('meetingStats').innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${total} Total</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${upcoming} Planifiées / Confirmées</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${completed} Terminées</span>
-      `;
-
-      document.getElementById('meetingKPIs').innerHTML = `
-        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-[11px] text-slate-500 font-medium">Total des réunions</div>
-            <div class="text-xl font-bold text-[#1E4D6B] mt-0.5">${total}</div>
-          </div>
-          <span class="w-9 h-9 rounded-full bg-slate-100 text-[#1B5E7B] flex items-center justify-center font-bold text-xs">ALL</span>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-[11px] text-slate-500 font-medium">Planifiées / Confirmées</div>
-            <div class="text-xl font-bold text-sky-700 mt-0.5">${upcoming}</div>
-          </div>
-          <span class="w-9 h-9 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center font-bold text-xs">ON</span>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-[11px] text-slate-500 font-medium">Terminées</div>
-            <div class="text-xl font-bold text-emerald-700 mt-0.5">${completed}</div>
-          </div>
-          <span class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">OK</span>
-        </div>
-      `;
-
-      const filters = ['Toutes', 'Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
-      document.getElementById('meetingFilters').innerHTML = filters.map(f => `
-        <button type="button" onclick="setMeetingFilter('${f}')"
-                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeMeetingFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
-          ${f}
-        </button>
-      `).join('');
-
-      const filtered = activeMeetingFilter === 'Toutes'
-        ? state.meetings
-        : state.meetings.filter(m => m.status === activeMeetingFilter);
-
-      const typeColors = {
-        'Comité de Pilotage': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-        'Point Technique': 'bg-sky-100 text-sky-800 border-sky-200',
-        'Atelier': 'bg-purple-100 text-purple-800 border-purple-200',
-        'Suivi Migration': 'bg-amber-100 text-amber-800 border-amber-200'
-      };
-      const statusColors = {
-        Planifiée: 'bg-sky-500 text-white hover:bg-sky-600',
-        Confirmée: 'bg-blue-700 text-white hover:bg-blue-800',
-        Terminée: 'bg-emerald-600 text-white hover:bg-emerald-700',
-        Reportée: 'bg-amber-500 text-white hover:bg-amber-600'
-      };
-
-      const body = document.getElementById('meetingsBody');
-      if (!filtered.length) {
-        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucune réunion trouvée pour ce filtre.</td></tr>';
-        return;
-      }
-
-      body.innerHTML = filtered.map(m => `
-        <tr class="hover:bg-slate-50 transition ${m.status === 'Terminée' ? 'opacity-75' : ''}">
-          <td class="px-3 py-2.5 whitespace-nowrap">
-            <div class="font-bold text-[#1E4D6B]">${formatDisplayDate(m.date)}</div>
-            <div class="text-[10px] text-slate-500">${escapeHTML(m.time)}</div>
-          </td>
-          <td class="px-3 py-2.5">
-            <div class="font-semibold text-slate-800">${escapeHTML(m.title)}</div>
-            ${m.agenda ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHTML(m.agenda)}</div>` : ''}
-          </td>
-          <td class="px-3 py-2.5">
-            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${typeColors[m.type] || 'bg-slate-100 text-slate-700 border-slate-200'}">
-              ${escapeHTML(m.type)}
-            </span>
-          </td>
-          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(m.location)}</td>
-          <td class="px-3 py-2.5 text-slate-600 text-[11px] leading-snug">${escapeHTML(m.participants)}</td>
-          <td class="px-3 py-2.5 text-center">
-            <button type="button" onclick="cycleMeetingStatus(${m.id})" title="Cliquer pour changer le statut"
-                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[m.status] || statusColors.Planifiée}">
-              ${escapeHTML(m.status)}
-            </button>
-          </td>
-          <td class="px-3 py-2.5 text-center no-print">
-            <div class="flex items-center justify-center gap-1.5">
-              <button type="button" onclick="exportMeetingToPV(${m.id})" title="Créer un brouillon de PV"
-                      class="edit-only px-2 py-1 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-slate-700 text-[10px] font-semibold transition cursor-pointer">
-                &rarr; Créer PV
-              </button>
-              <button type="button" onclick="deleteMeeting(${m.id})" title="Supprimer"
-                      class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderPVs() {
-      const q = (document.getElementById('pvSearch').value || '').toLowerCase().trim();
-      const filtered = state.pvs.filter(p =>
-        !q ||
-        p.title.toLowerCase().includes(q) ||
-        p.participants.toLowerCase().includes(q) ||
-        p.decisions.join(' ').toLowerCase().includes(q) ||
-        p.actions.join(' ').toLowerCase().includes(q)
-      );
-
-      const list = document.getElementById('pvList');
-      if (!filtered.length) {
-        list.innerHTML = '<div class="bg-white border border-slate-200 rounded-lg p-6 text-center text-slate-400 italic">Aucun PV de réunion trouvé.</div>';
-        return;
-      }
-
-      list.innerHTML = filtered.map(p => `
-        <article class="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden text-xs">
-          <div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${formatDisplayDate(p.date)}</span>
-                <h3 class="font-bold text-[#1E4D6B] text-sm">${escapeHTML(p.title)}</h3>
-              </div>
-              <p class="text-[11px] text-slate-600 mt-1"><strong>Participants :</strong> ${escapeHTML(p.participants)}</p>
-            </div>
-            <button type="button" onclick="deletePV(${p.id})" title="Supprimer ce PV"
-                    class="edit-only px-2.5 py-1 rounded border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold cursor-pointer no-print">
-              Supprimer
-            </button>
-          </div>
-          <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Décisions clés</h4>
-              <ul class="space-y-1 list-disc list-inside text-slate-700">
-                ${p.decisions.map(d => `<li>${escapeHTML(d)}</li>`).join('')}
-              </ul>
-            </div>
-            <div>
-              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Plan d'actions</h4>
-              <ul class="space-y-1 list-disc list-inside text-slate-700">
-                ${p.actions.map(a => `<li>${escapeHTML(a)}</li>`).join('')}
-              </ul>
-            </div>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    function renderVigilance() {
-      const openCount = state.vigilance.filter(v => v.status === 'Ouvert').length;
-      const inProgCount = state.vigilance.filter(v => v.status === 'En cours').length;
-      const resolvedCount = state.vigilance.filter(v => v.status === 'Résolu').length;
-
-      document.getElementById('vigilanceStats').innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${openCount} Ouvert(s)</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${inProgCount} En cours</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${resolvedCount} Résolu(s)</span>
-      `;
-
-      const sevColors = {
-        Critique: 'bg-red-100 text-red-800 border-red-300',
-        Élevée: 'bg-orange-100 text-orange-800 border-orange-300',
-        Moyenne: 'bg-amber-100 text-amber-800 border-amber-300',
-        Faible: 'bg-emerald-100 text-emerald-800 border-emerald-300'
-      };
-      const statusColors = {
-        Ouvert: 'bg-red-500 text-white hover:bg-red-600',
-        'En cours': 'bg-amber-500 text-white hover:bg-amber-600',
-        Résolu: 'bg-emerald-600 text-white hover:bg-emerald-700'
-      };
-
-      const body = document.getElementById('vigilanceBody');
-      if (!state.vigilance.length) {
-        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucun point de vigilance enregistré.</td></tr>';
-        return;
-      }
-
-      body.innerHTML = state.vigilance.map(v => `
-        <tr class="hover:bg-slate-50 transition ${v.status === 'Résolu' ? 'opacity-65' : ''}">
-          <td class="px-3 py-2.5 font-semibold text-slate-800">${escapeHTML(v.title)}</td>
-          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.category)}</td>
-          <td class="px-3 py-2.5 text-center">
-            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${sevColors[v.severity] || sevColors.Moyenne}">${escapeHTML(v.severity)}</span>
-          </td>
-          <td class="px-3 py-2.5 text-center">
-            <button type="button" onclick="cycleVigStatus(${v.id})" title="Cliquer pour changer le statut"
-                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[v.status] || statusColors.Ouvert}">
-              ${escapeHTML(v.status)}
-            </button>
-          </td>
-          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(v.owner)}</td>
-          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.mitigation)}</td>
-          <td class="px-2 py-2.5 text-center edit-only">
-            <button type="button" onclick="deleteVigilance(${v.id})" title="Supprimer"
-                    class="text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderNotes() {
-      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
-      document.getElementById('noteFilters').innerHTML = tags.map(t => `
-        <button type="button" onclick="setNoteFilter('${t}')"
-                class="px-2 py-0.5 rounded transition cursor-pointer ${activeNoteFilter === t ? 'bg-white text-[#1B5E7B] font-semibold' : 'bg-white/20 text-white hover:bg-white/30'}">
-          ${t}
-        </button>
-      `).join('');
-
-      const filtered = activeNoteFilter === 'Tous' ? state.notes : state.notes.filter(n => n.tag === activeNoteFilter);
-      const list = document.getElementById('notesList');
-      if (!filtered.length) {
-        list.innerHTML = '<div class="text-slate-400 italic py-4 text-center">Aucune note pour ce filtre.</div>';
-        return;
-      }
-      const badgeColors = {
-        Technique: 'bg-blue-100 text-blue-800',
-        Risque: 'bg-red-100 text-red-800',
-        Décision: 'bg-emerald-100 text-emerald-800',
-        Réunion: 'bg-amber-100 text-amber-800',
-        Idée: 'bg-purple-100 text-purple-800'
-      };
-      list.innerHTML = filtered.map(n => `
-        <div class="bg-white border border-slate-200 rounded-md p-2.5 flex items-start justify-between gap-2 shadow-sm">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${n.pinned ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Épinglée</span>' : ''}
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700'}">${escapeHTML(n.tag)}</span>
-              ${n.phase ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-[#1E4D6B]">${escapeHTML(n.phase)}</span>` : ''}
-              <span class="text-[10px] text-slate-400">${escapeHTML(n.date)}</span>
-            </div>
-            ${n.title ? `<div class="font-semibold text-slate-800 text-[11px]">${escapeHTML(n.title)}</div>` : ''}
-            <p class="text-slate-700 leading-snug">${escapeHTML(n.text)}</p>
-          </div>
-          <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
-                  class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
-        </div>
-      `).join('');
-    }
-
-    function renderNotesWorkspace() {
-      const notes = state.notes || [];
-      const pinnedCount = notes.filter(n => n.pinned).length;
-      const techCount = notes.filter(n => n.tag === 'Technique').length;
-      const riskCount = notes.filter(n => n.tag === 'Risque').length;
-
-      const statsEl = document.getElementById('notesWorkspaceStats');
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${notes.length} Total</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${pinnedCount} Épinglée(s)</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${techCount} Technique</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${riskCount} Risque</span>
-        `;
-      }
-
-      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
-      document.getElementById('wsNoteTagFilters').innerHTML = tags.map(t => `
-        <button type="button" onclick="setWsNoteTag('${t}')"
-                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeWsNoteTag === t ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
-          ${t}
-        </button>
-      `).join('');
-
-      const phases = ['Toutes', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'];
-      document.getElementById('wsNotePhaseFilters').innerHTML = phases.map(p => `
-        <button type="button" onclick="setWsNotePhase('${p}')"
-                class="px-2 py-0.5 rounded border text-[10px] font-semibold transition cursor-pointer ${activeWsNotePhase === p ? 'bg-[#1E4D6B] text-white border-[#1E4D6B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
-          ${p}
-        </button>
-      `).join('');
-
-      const q = (document.getElementById('notesSearch').value || '').toLowerCase().trim();
-      const filtered = notes
-        .filter(n => activeWsNoteTag === 'Tous' || n.tag === activeWsNoteTag)
-        .filter(n => activeWsNotePhase === 'Toutes' || n.phase === activeWsNotePhase)
-        .filter(n => !q ||
-          (n.title || '').toLowerCase().includes(q) ||
-          (n.text || '').toLowerCase().includes(q) ||
-          (n.tag || '').toLowerCase().includes(q) ||
-          (n.phase || '').toLowerCase().includes(q)
-        )
-        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-
-      const badgeColors = {
-        Technique: 'bg-blue-100 text-blue-800 border-blue-200',
-        Risque: 'bg-red-100 text-red-800 border-red-200',
-        Décision: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        Réunion: 'bg-amber-100 text-amber-800 border-amber-200',
-        Idée: 'bg-purple-100 text-purple-800 border-purple-200'
-      };
-
-      const container = document.getElementById('notesWorkspaceList');
-      if (!filtered.length) {
-        container.innerHTML = '<div class="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic text-xs">Aucune note trouvée pour ces filtres.</div>';
-      } else {
-        container.innerHTML = filtered.map(n => `
-          <article class="bg-white border ${n.pinned ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-300'} rounded-lg shadow-sm p-3.5 flex flex-col gap-2 text-xs">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
-                ${n.phase ? `<span class="px-1.5 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
-                ${n.pinned ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Épinglée</span>' : ''}
-              </div>
-              <div class="flex items-center gap-1 shrink-0 edit-only">
-                <button type="button" onclick="toggleNotePin(${n.id})" title="${n.pinned ? 'Désépingler' : 'Épingler'}"
-                        class="px-1.5 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${n.pinned ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}">
-                  ${n.pinned ? 'Désép.' : 'Épingler'}
-                </button>
-                <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
-                        class="text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
-              </div>
-            </div>
-            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'title', this.innerText)"
-                 class="font-bold text-[#1E4D6B] text-sm outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.title || 'Note sans titre')}</div>
-            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'text', this.innerText)"
-                 class="text-slate-700 leading-relaxed flex-1 outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.text)}</div>
-            <div class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span>${escapeHTML(n.date)}</span>
-              <span class="edit-only text-slate-400">Cliquez sur le texte pour éditer</span>
-            </div>
-          </article>
-        `).join('');
-      }
-
-      const dashContainer = document.getElementById('dashboardQuickNotes');
-      if (dashContainer) {
-        const topNotes = [...notes]
-          .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
-          .slice(0, 4);
-        dashContainer.innerHTML = topNotes.length ? topNotes.map(n => `
-          <div class="bg-white border ${n.pinned ? 'border-amber-300' : 'border-slate-200'} rounded-md p-2.5 flex flex-col gap-1">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
-                ${n.phase ? `<span class="px-1 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[9px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
-                ${n.pinned ? '<span class="text-[9px] font-bold text-amber-700">&#9733;</span>' : ''}
-              </div>
-              <span class="text-[9px] text-slate-400">${escapeHTML(n.date)}</span>
-            </div>
-            <div class="font-semibold text-slate-800 text-[11px] truncate">${escapeHTML(n.title || n.tag)}</div>
-            <div class="text-slate-600 text-[11px] line-clamp-2">${escapeHTML(n.text)}</div>
-          </div>
-        `).join('') : '<div class="sm:col-span-2 text-slate-400 italic py-4 text-center">Aucune note pour le moment.</div>';
+      document.getElementById('realisationsCounter').innerText = `${doneCount}/${state.phases.length} phases terminées`;
+      const statutEl = document.getElementById('statutActuelText');
+      if (statutEl && activePhaseToday) {
+        statutEl.innerText = `${activePhaseToday.name} — en cours (J${TODAY_DAY}/30)`;
       }
     }
 
@@ -2435,6 +1938,295 @@
       }).join('');
     }
 
+    // Centralized renderAll() called on every state mutation
+    function renderPMO() {
+      const container = document.getElementById('pmoList');
+      if (!container) return;
+      container.innerHTML = (state.pmo || []).map((item, i) => `
+        <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50">
+          <span class="font-medium text-slate-700">${escapeHTML(item.label)}</span>
+          <button type="button" onclick="togglePMO(${i})" title="Cliquer pour changer G / A / R"
+                  class="rag-${item.value} px-2.5 py-0.5 rounded font-bold text-[11px] cursor-pointer hover:opacity-90">
+            ${item.value}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderMeetings() {
+      const meetings = state.meetings || [];
+      const statsEl = document.getElementById('meetingStats');
+      if (statsEl) {
+        const planned = meetings.filter(m => m.status === 'Planifiée').length;
+        const confirmed = meetings.filter(m => m.status === 'Confirmée').length;
+        const done = meetings.filter(m => m.status === 'Terminée').length;
+        statsEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${meetings.length} Total</span>
+          <span class="px-2 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${planned} Planifiée(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${confirmed} Confirmée(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-500/90 text-white font-semibold">${done} Terminée(s)</span>
+        `;
+      }
+
+      const kpiEl = document.getElementById('meetingKPIs');
+      if (kpiEl) {
+        const nextMtg = meetings.find(m => m.status !== 'Terminée');
+        kpiEl.innerHTML = `
+          <div class="bg-white border border-slate-300 rounded-md p-3">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Total réunions</div>
+            <div class="text-xl font-bold text-[#1E4D6B]">${meetings.length}</div>
+          </div>
+          <div class="bg-white border border-slate-300 rounded-md p-3">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Prochaine réunion</div>
+            <div class="text-sm font-bold text-[#1E4D6B] truncate">${nextMtg ? escapeHTML(nextMtg.title) : 'Aucune'}</div>
+            <div class="text-[10px] text-slate-500">${nextMtg ? escapeHTML(formatDisplayDate(nextMtg.date) + ' ' + (nextMtg.time || '')) : ''}</div>
+          </div>
+          <div class="bg-white border border-slate-300 rounded-md p-3">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Terminées</div>
+            <div class="text-xl font-bold text-emerald-700">${meetings.filter(m => m.status === 'Terminée').length}</div>
+          </div>
+        `;
+      }
+
+      const filtersEl = document.getElementById('meetingFilters');
+      const filterList = ['Toutes', 'Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
+      if (filtersEl) {
+        filtersEl.innerHTML = filterList.map(f => `
+          <button type="button" onclick="setMeetingFilter('${f}')"
+                  class="px-2.5 py-1 rounded border text-[11px] font-semibold cursor-pointer ${activeMeetingFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">
+            ${f}
+          </button>
+        `).join('');
+      }
+
+      const body = document.getElementById('meetingsBody');
+      if (!body) return;
+      const filtered = activeMeetingFilter === 'Toutes' ? meetings : meetings.filter(m => m.status === activeMeetingFilter);
+      const statusBadge = {
+        'Planifiée': 'bg-sky-100 text-sky-800 border-sky-300',
+        'Confirmée': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        'Terminée': 'bg-slate-200 text-slate-700 border-slate-300',
+        'Reportée': 'bg-amber-100 text-amber-800 border-amber-300'
+      };
+      body.innerHTML = filtered.length ? filtered.map(m => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 whitespace-nowrap">
+            <div class="font-semibold text-slate-800">${escapeHTML(formatDisplayDate(m.date))}</div>
+            <div class="text-[10px] text-slate-500">${escapeHTML(m.time || '')}</div>
+          </td>
+          <td class="px-3 py-2">
+            <div class="font-semibold text-[#1E4D6B]">${escapeHTML(m.title)}</div>
+            ${m.agenda ? `<div class="text-[10px] text-slate-500">${escapeHTML(m.agenda)}</div>` : ''}
+          </td>
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(m.type)}</td>
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(m.location)}</td>
+          <td class="px-3 py-2 text-[11px] text-slate-600">${escapeHTML(m.participants)}</td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="cycleMeetingStatus(${m.id})"
+                    class="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${statusBadge[m.status] || statusBadge['Planifiée']}">
+              ${escapeHTML(m.status)}
+            </button>
+          </td>
+          <td class="px-3 py-2 text-center whitespace-nowrap no-print">
+            <button type="button" onclick="exportMeetingToPV(${m.id})" title="Créer un PV" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-[10px] font-semibold cursor-pointer mr-1">PV</button>
+            <button type="button" onclick="deleteMeeting(${m.id})" title="Supprimer" class="edit-only text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400 italic">Aucune réunion.</td></tr>';
+    }
+
+    function renderPVs() {
+      const container = document.getElementById('pvList');
+      if (!container) return;
+      const q = (document.getElementById('pvSearch')?.value || '').trim().toLowerCase();
+      const filtered = (state.pvs || []).filter(p =>
+        !q || (p.title || '').toLowerCase().includes(q) || (p.participants || '').toLowerCase().includes(q)
+      );
+      if (!filtered.length) {
+        container.innerHTML = '<div class="bg-white border border-slate-200 rounded-md p-6 text-center text-slate-400 italic">Aucun PV enregistré.</div>';
+        return;
+      }
+      container.innerHTML = filtered.map(p => `
+        <article class="bg-white border border-slate-300 rounded-md overflow-hidden shadow-sm">
+          <div class="bg-slate-100 px-3.5 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-semibold mr-2">${escapeHTML(formatDisplayDate(p.date))}</span>
+              <span class="font-bold text-[#1E4D6B]">${escapeHTML(p.title)}</span>
+            </div>
+            <button type="button" onclick="deletePV(${p.id})" title="Supprimer" class="edit-only text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </div>
+          <div class="p-3.5 space-y-2">
+            <div class="text-[11px] text-slate-600"><strong>Participants :</strong> ${escapeHTML(p.participants)}</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+                <div class="text-[10px] font-bold text-[#1E4D6B] uppercase mb-1">Décisions clés</div>
+                <ul class="list-disc pl-4 space-y-0.5 text-slate-700">${(p.decisions || []).map(d => `<li>${escapeHTML(d)}</li>`).join('') || '<li class="text-slate-400 italic">Aucune</li>'}</ul>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+                <div class="text-[10px] font-bold text-[#1E4D6B] uppercase mb-1">Plan d'actions</div>
+                <ul class="list-disc pl-4 space-y-0.5 text-slate-700">${(p.actions || []).map(a => `<li>${escapeHTML(a)}</li>`).join('') || '<li class="text-slate-400 italic">Aucune</li>'}</ul>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderVigilance() {
+      const items = state.vigilance || [];
+      const statsEl = document.getElementById('vigilanceStats');
+      if (statsEl) {
+        const open = items.filter(v => v.status !== 'Résolu').length;
+        const crit = items.filter(v => v.severity === 'Critique' && v.status !== 'Résolu').length;
+        statsEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${items.length} Total</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${open} Ouvert(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${crit} Critique(s)</span>
+        `;
+      }
+      const body = document.getElementById('vigilanceBody');
+      if (!body) return;
+      const sevBadge = {
+        'Critique': 'bg-red-100 text-red-800 border-red-300',
+        'Élevée': 'bg-orange-100 text-orange-800 border-orange-300',
+        'Moyenne': 'bg-amber-100 text-amber-800 border-amber-300',
+        'Faible': 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      };
+      const stBadge = {
+        'Ouvert': 'bg-amber-100 text-amber-800 border-amber-300',
+        'En cours': 'bg-sky-100 text-sky-800 border-sky-300',
+        'Résolu': 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      };
+      body.innerHTML = items.length ? items.map(v => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-semibold text-slate-800">${escapeHTML(v.title)}</td>
+          <td class="px-3 py-2">${escapeHTML(v.category)}</td>
+          <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${sevBadge[v.severity] || sevBadge['Moyenne']}">${escapeHTML(v.severity)}</span></td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="cycleVigStatus(${v.id})" class="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${stBadge[v.status] || stBadge['Ouvert']}">${escapeHTML(v.status)}</button>
+          </td>
+          <td class="px-3 py-2">${escapeHTML(v.owner)}</td>
+          <td class="px-3 py-2 text-[11px] text-slate-600">${escapeHTML(v.mitigation)}</td>
+          <td class="px-2 py-2 text-center edit-only">
+            <button type="button" onclick="deleteVigilance(${v.id})" class="text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400 italic">Aucun point de vigilance.</td></tr>';
+    }
+
+    function renderNotes() {
+      const notes = state.notes || [];
+      const quickEl = document.getElementById('dashboardQuickNotes');
+      if (quickEl) {
+        const topNotes = [...notes].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 4);
+        quickEl.innerHTML = topNotes.length ? topNotes.map(n => `
+          <div class="bg-white border border-slate-200 rounded-md p-2.5 shadow-sm">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[9px] font-bold">${escapeHTML(n.tag)}${n.phase ? ' · ' + escapeHTML(n.phase) : ''}</span>
+              <span class="text-[9px] text-slate-400">${escapeHTML(n.date || '')}</span>
+            </div>
+            <div class="font-semibold text-slate-800 text-[11px] truncate">${escapeHTML(n.title || n.tag)}</div>
+            <div class="text-[11px] text-slate-600 line-clamp-2">${escapeHTML(n.text)}</div>
+          </div>
+        `).join('') : '<div class="text-slate-400 italic col-span-2 text-center py-2">Aucune note rapide.</div>';
+      }
+
+      const filtersEl = document.getElementById('noteFilters');
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      if (filtersEl) {
+        filtersEl.innerHTML = tags.map(t => `
+          <button type="button" onclick="setNoteFilter('${t}')" class="px-1.5 py-0.5 rounded cursor-pointer ${activeNoteFilter === t ? 'bg-white text-[#1E4D6B] font-bold' : 'bg-white/20 text-white hover:bg-white/30'}">${t}</button>
+        `).join('');
+      }
+
+      const listEl = document.getElementById('notesList');
+      if (!listEl) return;
+      const filtered = activeNoteFilter === 'Tous' ? notes : notes.filter(n => n.tag === activeNoteFilter);
+      listEl.innerHTML = filtered.length ? filtered.map(n => `
+        <div class="bg-white border border-slate-200 rounded-md p-2.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[10px] font-bold">${escapeHTML(n.tag)}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[9px] text-slate-400">${escapeHTML(n.date || '')}</span>
+              <button type="button" onclick="deleteNote(${n.id})" class="edit-only text-slate-400 hover:text-red-600 text-sm leading-none cursor-pointer">&times;</button>
+            </div>
+          </div>
+          <div class="text-slate-700 text-[11px]">${escapeHTML(n.text)}</div>
+        </div>
+      `).join('') : '<div class="text-slate-400 italic text-center py-3">Aucune note.</div>';
+    }
+
+    function renderNotesWorkspace() {
+      const notes = state.notes || [];
+      const statsEl = document.getElementById('notesWorkspaceStats');
+      if (statsEl) {
+        const pinnedCount = notes.filter(n => n.pinned).length;
+        statsEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${notes.length} Note(s)</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${pinnedCount} Épinglée(s)</span>
+        `;
+      }
+
+      const tagFiltersEl = document.getElementById('wsNoteTagFilters');
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      if (tagFiltersEl) {
+        tagFiltersEl.innerHTML = tags.map(t => `
+          <button type="button" onclick="setWsNoteTag('${t}')" class="px-2.5 py-1 rounded border text-[11px] font-semibold cursor-pointer ${activeWsNoteTag === t ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">${t}</button>
+        `).join('');
+      }
+
+      const phaseFiltersEl = document.getElementById('wsNotePhaseFilters');
+      const phases = ['Toutes', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'];
+      if (phaseFiltersEl) {
+        phaseFiltersEl.innerHTML = phases.map(p => `
+          <button type="button" onclick="setWsNotePhase('${p}')" class="px-2 py-1 rounded border text-[10px] font-semibold cursor-pointer ${activeWsNotePhase === p ? 'bg-[#1E4D6B] text-white border-[#1E4D6B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">${p}</button>
+        `).join('');
+      }
+
+      const container = document.getElementById('notesWorkspaceList');
+      if (!container) return;
+      const q = (document.getElementById('notesSearch')?.value || '').trim().toLowerCase();
+      const filtered = [...notes]
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
+        .filter(n => (activeWsNoteTag === 'Tous' || n.tag === activeWsNoteTag))
+        .filter(n => (activeWsNotePhase === 'Toutes' || n.phase === activeWsNotePhase))
+        .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.text || '').toLowerCase().includes(q));
+
+      container.innerHTML = filtered.length ? filtered.map(n => `
+        <article class="bg-white border ${n.pinned ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-300'} rounded-lg p-3 shadow-sm flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="px-1.5 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-semibold">${escapeHTML(n.tag)}</span>
+              ${n.phase ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">${escapeHTML(n.phase)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="toggleNotePin(${n.id})" title="Épingler" class="text-xs px-1.5 py-0.5 rounded border ${n.pinned ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500'} cursor-pointer">${n.pinned ? 'Épinglée' : 'Épingler'}</button>
+              <button type="button" onclick="deleteNote(${n.id})" title="Supprimer" class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+            </div>
+          </div>
+          <div contenteditable="true" onblur="updateNoteField(${n.id}, 'title', this.innerText)" class="font-bold text-[#1E4D6B] text-sm outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.title || n.tag)}</div>
+          <div contenteditable="true" onblur="updateNoteField(${n.id}, 'text', this.innerText)" class="text-slate-700 text-xs flex-1 outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.text)}</div>
+          <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">${escapeHTML(n.date || '')}</div>
+        </article>
+      `).join('') : '<div class="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic">Aucune note trouvée.</div>';
+    }
+
+    function renderAll() {
+      renderMeta();
+      renderRAG();
+      renderGantt();
+      renderPMO();
+      renderMeetings();
+      renderPVs();
+      renderVigilance();
+      renderPhaseDocs();
+      renderNotes();
+      renderNotesWorkspace();
+      renderFiles();
+      renderTeam();
+      updateNavBadges();
+    }
+
     function renderTeam() {
       const team = state.team || [];
       const avail = team.filter(m => m.status === 'Disponible').length;
@@ -2463,15 +2255,13 @@
 
       container.innerHTML = team.map(m => {
         const initials = (m.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-        const avatarHtml = m.photo
-          ? `<img src="${m.photo}" alt="${escapeHTML(m.name)}" onerror="this.outerHTML='<div class=\\'w-10 h-10 rounded-full bg-[#1B5E7B] text-white font-bold flex items-center justify-center text-xs shrink-0\\'>${escapeHTML(initials)}</div>'" class="w-10 h-10 rounded-full object-cover border border-slate-300 shrink-0" />`
-          : `<div class="w-10 h-10 rounded-full bg-[#1B5E7B] text-white font-bold flex items-center justify-center text-xs shrink-0">${escapeHTML(initials)}</div>`;
-
         return `
           <article class="bg-white border border-slate-300 rounded-lg shadow-sm p-3.5 flex flex-col gap-2.5 text-xs">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2.5">
-                ${avatarHtml}
+                <div class="w-10 h-10 rounded-full bg-[#1B5E7B] text-white font-bold flex items-center justify-center text-xs shrink-0">
+                  ${escapeHTML(initials)}
+                </div>
                 <div>
                   <h3 class="font-bold text-[#1E4D6B] text-sm leading-tight">${escapeHTML(m.name)}</h3>
                   <p class="text-[11px] font-semibold text-[#2B5D9E]">${escapeHTML(m.role)}</p>
@@ -2485,10 +2275,6 @@
                       class="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${statusColors[m.status] || statusColors.Disponible}">
                 ${escapeHTML(m.status)}
               </button>
-              <label class="edit-only px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10px] font-medium cursor-pointer">
-                + Photo
-                <input type="file" accept="image/*" onchange="handleTeamPhotoUpload(event, ${m.id})" class="hidden" />
-              </label>
             </div>
             <div class="text-[11px] text-slate-600 space-y-1 pt-2 border-t border-slate-100">
               ${m.scope ? `<div><strong>Périmètre :</strong> ${escapeHTML(m.scope)}</div>` : ''}
@@ -2496,22 +2282,6 @@
           </article>
         `;
       }).join('');
-    }
-
-    function renderAll() {
-      renderMeta();
-      renderRAG();
-      renderGantt();
-      renderPMO();
-      renderMeetings();
-      renderPVs();
-      renderVigilance();
-      renderPhaseDocs();
-      renderNotes();
-      renderNotesWorkspace();
-      renderFiles();
-      renderTeam();
-      updateNavBadges();
     }
 
     // Drag & Drop handlers for file uploads
@@ -2531,11 +2301,11 @@
       });
     }
 
+    // Boot application
     document.addEventListener('DOMContentLoaded', () => {
       renderAll();
       saveState();
       switchTab(currentTab);
-      loadAuth();
     });
   </script>
 </body>
