@@ -1,18 +1,16 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "pmo",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-31",
+  "compatibility_date": "2025-02-04",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
   "kv_namespaces": [
     {
       "binding": "PMO_KV",
-      "id": "REMPLACE_PAR_TON_KV_ID"
+      "id": "aa355b59c01647dc8f80c193cf621e18"
     }
   ]
 }
