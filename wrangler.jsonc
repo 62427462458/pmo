@@ -1,8 +1,18 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "pmo",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" },
-  "workers_dev": false,
-  "preview_urls": false,
-  "routes": [{ "pattern": "pmo.ayoub-tmsa.org", "custom_domain": true }]
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-31",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PMO_KV",
+      "id": "REMPLACE_PAR_TON_KV_ID"
+    }
+  ]
 }
