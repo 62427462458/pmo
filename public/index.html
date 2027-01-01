@@ -4,834 +4,2666 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portail PMO — Migration Nutanix vers Proxmox VE 9.3 + Ceph</title>
+  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #0f172a; }
-    .corp-header { background: #14536e; color: #fff; }
-    .gantt-table th, .gantt-table td { border: 1px solid #e2e8f0; }
-    .gantt-bar { border-radius: 4px; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 6px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; white-space: nowrap; }
-    .bar-green { background: #16a34a; }
-    .bar-blue { background: #2563eb; }
-    .bar-orange { background: #ea580c; }
-    .today-col { background: #fef3c7 !important; color: #92400e !important; border: 2px solid #f59e0b !important; }
-    .row-active { background: #fffbeb; }
-    .rag-vert { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .rag-orange { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
-    .rag-rouge { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    body.readonly .admin-only { display: none !important; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f3f6f9;
+      color: #1e293b;
+    }
+
+    /* Corporate Theme Colors */
+    .corp-header { background-color: #1B5E7B; color: #ffffff; }
+    .corp-sub { background-color: #1E4D6B; color: #ffffff; }
+
+    /* RAG Status Badges */
+    .rag-G { background-color: #4CAF50; color: #ffffff; }
+    .rag-A { background-color: #F59E0B; color: #ffffff; }
+    .rag-R { background-color: #EF4444; color: #ffffff; }
+
+    /* Gantt Bar Colors */
+    .bar-blue { background-color: #1E73BE; }
+    .bar-orange { background-color: #F58220; }
+    .bar-green { background-color: #2E7D32; }
+
+    .gantt-bar {
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .gantt-bar:hover {
+      filter: brightness(1.08);
+      transform: scaleY(1.06);
+    }
+
+    /* Active Navigation Tab */
+    .nav-tab {
+      transition: all 0.15s ease;
+      border-bottom: 3px solid transparent;
+    }
+    .nav-tab-active {
+      color: #1B5E7B;
+      background-color: #f0f7fa;
+      border-bottom-color: #1B5E7B;
+      font-weight: 700;
+    }
+
+    /* Presentation Mode */
+    .presentation-mode .edit-only {
+      display: none !important;
+    }
+    .presentation-mode [contenteditable="true"] {
+      pointer-events: none;
+    }
+
+    /* Read-only mode for Équipe role */
+    .readonly-mode .edit-only {
+      display: none !important;
+    }
+    .readonly-mode [contenteditable="true"] {
+      pointer-events: none;
+    }
+
+    /* Print / Export PDF Landscape */
     @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        font-size: 10px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .overflow-x-auto {
+        overflow: visible !important;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen">
+<body class="p-2 sm:p-4 lg:p-5">
 
-  <!-- LOGIN OVERLAY -->
-  <div id="loginOverlay" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 border border-slate-200">
-      <div class="flex flex-col items-center mb-5">
-        <svg viewBox="0 0 220 68" class="w-48 h-auto mb-2" xmlns="http://www.w3.org/2000/svg">
-          <rect x="2" y="2" width="216" height="64" rx="6" fill="#ffffff" stroke="#14536e" stroke-width="2.5"/>
-          <text x="110" y="34" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="25" letter-spacing="4" fill="#14536e">T·MAN</text>
-          <line x1="28" y1="42" x2="72" y2="42" stroke="#14536e" stroke-width="1.2"/>
-          <text x="110" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="8.5" letter-spacing="2.5" fill="#14536e">GROUP</text>
-          <line x1="148" y1="42" x2="192" y2="42" stroke="#14536e" stroke-width="1.2"/>
-          <text x="110" y="58" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="9" fill="#475569">Since 1936</text>
-        </svg>
-        <h1 class="text-lg font-bold text-slate-800">Portail PMO — Accès Sécurisé</h1>
-        <p class="text-xs text-slate-500">Migration Nutanix vers Proxmox VE 9.3 + Ceph</p>
+  <!-- Login Overlay -->
+  <div id="loginOverlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-xl border border-slate-300 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="corp-header px-5 py-4 text-center">
+        <div class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-white shadow-sm mb-2">
+          <svg viewBox="0 0 220 72" class="h-8 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="T-MAN GROUP Since 1936">
+            <g fill="#0A3B6B">
+              <text x="6" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">T</text>
+              <polygon points="44,24 51,31 44,38 37,31" />
+            </g>
+            <g fill="#94969A">
+              <text x="58" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">M</text>
+            </g>
+            <g fill="#0A3B6B">
+              <text x="108" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">A</text>
+              <text x="148" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">N</text>
+            </g>
+            <line x1="8" y1="52" x2="48" y2="52" stroke="#0A3B6B" stroke-width="2" />
+            <text x="108" y="55" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="4" fill="#0A3B6B">GROUP</text>
+            <line x1="168" y1="52" x2="210" y2="52" stroke="#0A3B6B" stroke-width="2" />
+            <text x="108" y="68" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="8" font-weight="500" letter-spacing="1.5" fill="#94969A">Since 1936</text>
+          </svg>
+        </div>
+        <h2 class="text-sm font-bold">Portail PMO — Accès Sécurisé</h2>
+        <p class="text-[11px] text-white/80">Migration Nutanix vers Proxmox VE 9.3 + Ceph</p>
       </div>
-      <form id="loginForm" class="space-y-4">
+
+      <form onsubmit="handleLogin(event)" class="p-5 space-y-3 text-xs">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Utilisateur</label>
-          <input id="loginUser" type="text" required autocomplete="username" placeholder="Identifiant" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#14536e] outline-none" />
+          <label class="block font-semibold text-slate-700 mb-1">Nom d'utilisateur</label>
+          <input id="loginUser" type="text" required autocomplete="username" placeholder="ex: ayoub, soufiane, tman"
+                 class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B] focus:ring-1 focus:ring-[#1B5E7B]" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mot de passe</label>
-          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#14536e] outline-none" />
+          <label class="block font-semibold text-slate-700 mb-1">Mot de passe</label>
+          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••"
+                 class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B] focus:ring-1 focus:ring-[#1B5E7B]" />
         </div>
-        <p id="loginError" class="text-xs text-red-600 font-medium hidden">Identifiant ou mot de passe incorrect.</p>
-        <button type="submit" class="w-full py-2.5 bg-[#14536e] hover:bg-[#0f3f54] text-white font-semibold rounded-lg text-sm transition">
+        <div id="loginError" class="hidden text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2 font-medium">
+          Identifiants incorrects. Veuillez réessayer.
+        </div>
+        <button type="submit" class="w-full py-2 rounded-lg bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold transition cursor-pointer shadow-sm">
           Se connecter
         </button>
+        <div class="text-[10px] text-slate-500 text-center pt-1">
+          Comptes : <strong>ayoub</strong> / <strong>admin123</strong> (Admin) • <strong>tman</strong> / <strong>TMAN123</strong> (Lecture seule)
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- MAIN DASHBOARD -->
-  <div id="dashboardRoot" class="hidden max-w-[1600px] mx-auto p-3 md:p-5 space-y-4">
-
-    <!-- HEADER -->
-    <header class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-4">
-          <svg viewBox="0 0 220 68" class="w-36 md:w-44 h-auto shrink-0" xmlns="http://www.w3.org/2000/svg">
-            <rect x="2" y="2" width="216" height="64" rx="6" fill="#ffffff" stroke="#14536e" stroke-width="2.5"/>
-            <text x="110" y="34" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="25" letter-spacing="4" fill="#14536e">T·MAN</text>
-            <line x1="28" y1="42" x2="72" y2="42" stroke="#14536e" stroke-width="1.2"/>
-            <text x="110" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="8.5" letter-spacing="2.5" fill="#14536e">GROUP</text>
-            <line x1="148" y1="42" x2="192" y2="42" stroke="#14536e" stroke-width="1.2"/>
-            <text x="110" y="58" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="9" fill="#475569">Since 1936</text>
-          </svg>
-          <div>
-            <h1 class="text-base md:text-lg font-bold text-[#14536e]">Portail PMO — Migration Nutanix vers Proxmox VE 9.3 + Ceph</h1>
-            <p class="text-xs text-slate-500">Cliquez sur les badges RAG, les phases ou les champs pour modifier en direct</p>
-          </div>
-        </div>
-        <div id="syncBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-          • Synchronisation...
-        </div>
+  <!-- Top Action Toolbar -->
+  <div class="max-w-[1520px] mx-auto mb-3 flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-lg border border-slate-200 shadow-sm no-print">
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- T·MAN GROUP — Since 1936 Inline SVG Logo -->
+      <div class="inline-flex items-center justify-center px-2 py-1 rounded-md bg-white border border-slate-200 shadow-sm shrink-0">
+        <svg viewBox="0 0 220 72" class="h-9 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="T-MAN GROUP Since 1936">
+          <g fill="#0A3B6B">
+            <text x="6" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">T</text>
+            <polygon points="44,24 51,31 44,38 37,31" />
+          </g>
+          <g fill="#94969A">
+            <text x="58" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">M</text>
+          </g>
+          <g fill="#0A3B6B">
+            <text x="108" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">A</text>
+            <text x="148" y="38" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold">N</text>
+          </g>
+          <line x1="8" y1="52" x2="48" y2="52" stroke="#0A3B6B" stroke-width="2" />
+          <text x="108" y="55" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="4" fill="#0A3B6B">GROUP</text>
+          <line x1="168" y1="52" x2="210" y2="52" stroke="#0A3B6B" stroke-width="2" />
+          <text x="108" y="68" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="8" font-weight="500" letter-spacing="1.5" fill="#94969A">Since 1936</text>
+        </svg>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 no-print">
-        <button onclick="window.print()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#14536e] text-white hover:bg-[#0f3f54]">Exporter PDF</button>
-        <button onclick="exportJSON()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Exporter JSON</button>
-        <label class="admin-only px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">
-          Importer JSON
-          <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
-        </label>
-        <button onclick="openResetModal()" class="admin-only px-3 py-1.5 text-xs font-semibold rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100">Réinitialiser</button>
-        <span id="userBadge" class="ml-auto px-3 py-1.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
-        <button onclick="logout()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Déconnexion</button>
+      <div>
+        <h1 class="text-sm font-bold text-[#1E4D6B] leading-tight">
+          Portail PMO <span class="font-normal text-slate-400">—</span> Migration Nutanix vers Proxmox VE 9.3 + Ceph
+        </h1>
+        <p class="text-[11px] text-slate-500">
+          Cliquez sur les badges RAG, les phases ou les champs pour modifier en direct
+        </p>
       </div>
-    </header>
+      <span id="save-indicator" class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium opacity-0 transition-opacity duration-300">
+        Enregistré
+      </span>
+      <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 text-[10px] px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+        Synchronisation...
+      </span>
+    </div>
 
-    <!-- TABS -->
-    <nav class="bg-white rounded-xl shadow-sm border border-slate-200 px-3 flex flex-wrap gap-1 no-print" id="tabsNav">
-      <button data-tab="dashboard" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-[#14536e] text-[#14536e]">Dashboard & Gantt</button>
-      <button data-tab="meetings" class="tab-btn px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-[#14536e]">Planning des Réunions <span id="badgeMeetings" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700">0</span></button>
-      <button data-tab="pvs" class="tab-btn px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-[#14536e]">PV de Réunions <span id="badgePVs" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700">0</span></button>
-      <button data-tab="vigilance" class="tab-btn px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-[#14536e]">Points & Vigilance <span id="badgeVigilance" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-red-100 text-red-700">0</span></button>
-      <button data-tab="docs" class="tab-btn px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-[#14536e]">Documentation</button>
-      <button data-tab="notes" class="tab-btn px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-[#14536e]">Notes <span id="badgeNotes" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700">0</span></button>
-      <button data-tab="team" class="tab-btn px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:text-[#14536e]">Équipe <span id="badgeTeam" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700">0</span></button>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="btnPresentation" onclick="togglePresentation()" class="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+        Mode Présentation
+      </button>
+      <button type="button" onclick="window.print()" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#1B5E7B] hover:bg-[#154b62] text-white transition cursor-pointer shadow-sm">
+        Exporter PDF
+      </button>
+      <button type="button" onclick="exportJSON()" class="edit-only px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+        Exporter JSON
+      </button>
+      <label class="edit-only px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+        Importer JSON
+        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+      </label>
+      <button type="button" onclick="openResetModal()" class="edit-only px-3 py-1.5 text-xs font-semibold rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition cursor-pointer">
+        Réinitialiser
+      </button>
+      <div id="userBadgeWrap" class="hidden items-center gap-2 pl-2 border-l border-slate-200">
+        <span id="userBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-[#1E4D6B] border border-slate-200"></span>
+        <button type="button" onclick="logout()" class="px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Root -->
+  <div id="dashboardRoot" class="max-w-[1520px] mx-auto space-y-3">
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white rounded-lg border border-slate-200 shadow-sm px-2 flex flex-wrap gap-1 no-print overflow-x-auto">
+      <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab nav-tab-active px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer">
+        Dashboard &amp; Gantt
+      </button>
+      <button type="button" data-tab="meetings" onclick="switchTab('meetings')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+        Planning des Réunions <span id="badge-meetings" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
+      </button>
+      <button type="button" data-tab="pvs" onclick="switchTab('pvs')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+        PV de Réunions <span id="badge-pvs" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
+      </button>
+      <button type="button" data-tab="vigilance" onclick="switchTab('vigilance')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+        Points &amp; Vigilance <span id="badge-vigilance" class="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">0</span>
+      </button>
+      <button type="button" data-tab="docs" onclick="switchTab('docs')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+        Documentation &amp; Notes <span id="badge-docs" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
+      </button>
+      <button type="button" data-tab="notes" onclick="switchTab('notes')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+        Notes <span id="badge-notes" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
+      </button>
+      <button type="button" data-tab="team" onclick="switchTab('team')" class="nav-tab px-3 py-2.5 text-xs font-medium text-slate-600 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+        Équipe <span id="badge-team" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
+      </button>
     </nav>
 
-    <!-- TAB: DASHBOARD & GANTT -->
-    <section id="tab-dashboard" class="tab-panel space-y-4">
-      <div id="ragBar" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+    <!-- TAB 1: DASHBOARD & GANTT -->
+    <section id="tab-dashboard" class="tab-panel space-y-3">
+      <!-- Project Metadata Table -->
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-x-auto">
+        <table class="w-full text-xs border-collapse min-w-[900px]">
+          <tbody>
+            <tr class="border-b border-slate-300">
+              <th class="corp-header px-2.5 py-2 text-left font-semibold w-[10%] border-r border-slate-300">Nom du Projet</th>
+              <td class="px-2.5 py-2 font-bold text-[#1E4D6B] border-r border-slate-300 w-[26%]">
+                <div id="meta-nom" contenteditable="true" onblur="updateMeta('nom', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+              <th class="corp-header px-2.5 py-2 text-left font-semibold w-[10%] border-r border-slate-300">Directeur</th>
+              <td class="px-2.5 py-2 border-r border-slate-300 w-[24%]">
+                <div id="meta-directeur" contenteditable="true" onblur="updateMeta('directeur', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+              <th class="corp-header px-2.5 py-2 text-center font-semibold w-[8%] border-r border-slate-300">Priorité</th>
+              <td id="meta-priorite-cell" class="p-0 border-r border-slate-300 w-[8%]">
+                <button type="button" id="meta-priorite" onclick="cyclePriority()" class="w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center"></button>
+              </td>
+              <th class="corp-header px-2.5 py-2 text-center font-semibold w-[7%] border-r border-slate-300">Début</th>
+              <td class="px-2 py-2 text-center font-semibold text-slate-700 w-[7%]">
+                <div id="meta-debut" contenteditable="true" onblur="updateMeta('debut', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+            </tr>
+            <tr class="border-b border-slate-300">
+              <th class="corp-header px-2.5 py-2 text-left font-semibold border-r border-slate-300">Réalisé par</th>
+              <td class="px-2.5 py-2 font-semibold text-slate-800 border-r border-slate-300">
+                <div id="meta-realise" contenteditable="true" onblur="updateMeta('realise', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+              <th class="corp-header px-2.5 py-2 text-left font-semibold border-r border-slate-300">Sponsor</th>
+              <td class="px-2.5 py-2 border-r border-slate-300">
+                <div id="meta-sponsor" contenteditable="true" onblur="updateMeta('sponsor', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+              <th class="corp-header px-2.5 py-2 text-center font-semibold border-r border-slate-300">Fin cible</th>
+              <td colspan="3" class="px-2.5 py-2 font-semibold text-slate-700 text-center">
+                <div id="meta-fin" contenteditable="true" onblur="updateMeta('fin', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+            </tr>
+            <tr>
+              <th class="corp-header px-2.5 py-2 text-left font-semibold border-r border-slate-300">Supervision</th>
+              <td colspan="4" class="px-2.5 py-2 text-slate-700 border-r border-slate-300">
+                <div id="meta-supervision" contenteditable="true" onblur="updateMeta('supervision', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+              <th class="corp-header px-2.5 py-2 text-center font-semibold border-r border-slate-300">Statut</th>
+              <td colspan="2" class="px-2.5 py-2 text-slate-700 bg-sky-50/60 font-medium">
+                <div id="statutActuelText" contenteditable="true" onblur="updateMeta('statutActuelText', this.innerText)" class="outline-none focus:bg-blue-50 rounded px-1 -mx-1"></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-bold">Planning Directeur — Gantt 6 Semaines (30 jours ouvrés)</h2>
-          <span id="statutActuelText" class="text-xs bg-white/15 px-3 py-1 rounded-full font-medium">J3 (30/12)</span>
+      <!-- RAG Bar -->
+      <div id="ragBar" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2"></div>
+
+      <!-- Gantt Chart -->
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+        <div class="corp-header px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">Planning Directeur — Gantt 6 Semaines (30 jours ouvrés)</h2>
+          <span id="ganttCurrentBanner" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/15 text-white"></span>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full gantt-table border-collapse text-xs">
-            <thead id="ganttHead"></thead>
+          <table class="w-full text-xs border-collapse min-w-[1150px]">
+            <thead>
+              <tr class="corp-sub text-[11px]">
+                <th rowspan="2" class="border border-slate-300 px-3 py-2 text-left min-w-[260px]">Phases / Jalons du Projet</th>
+                <th rowspan="2" class="border border-slate-300 px-2 py-2 text-center w-[56px]">Début</th>
+                <th rowspan="2" class="border border-slate-300 px-2 py-2 text-center w-[62px]">Durée (j)</th>
+                <th rowspan="2" class="border border-slate-300 px-2 py-2 text-center w-[56px]">Fin</th>
+                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 1</th>
+                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 2</th>
+                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 3</th>
+                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 4</th>
+                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 5</th>
+                <th colspan="5" class="border border-slate-300 py-1 text-center font-bold">Semaine 6</th>
+              </tr>
+              <tr id="ganttDaysHeader" class="bg-slate-100 text-slate-700 text-center"></tr>
+            </thead>
             <tbody id="ganttBody"></tbody>
           </table>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="corp-header px-4 py-2.5 flex items-center justify-between">
-            <h3 class="text-sm font-bold">Contrôles PMO</h3>
-            <span id="pmoCount" class="text-xs bg-white/15 px-2.5 py-0.5 rounded-full">0/0</span>
+      <!-- Bottom Grid: PMO Controls & Quick Notes -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <div class="lg:col-span-4 bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden flex flex-col">
+          <div class="corp-header px-3 py-2 flex items-center justify-between">
+            <h3 class="text-xs font-bold">Contrôles PMO</h3>
+            <span id="realisationsCounter" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/20">0/9 phases terminées</span>
           </div>
-          <div id="pmoList" class="p-3 space-y-2"></div>
+          <div id="pmoList" class="divide-y divide-slate-200 text-xs flex-1"></div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="corp-header px-4 py-2.5">
-            <h3 class="text-sm font-bold">Notes rapides</h3>
+
+        <div class="lg:col-span-8 bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden flex flex-col">
+          <div class="corp-header px-3 py-2 flex items-center justify-between">
+            <h3 class="text-xs font-bold">Notes rapides</h3>
+            <button type="button" onclick="switchTab('notes')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 cursor-pointer">
+              Ouvrir l'espace Notes &rarr;
+            </button>
           </div>
-          <div class="p-3 space-y-2">
-            <div class="admin-only flex gap-2">
-              <input id="quickNoteInput" type="text" placeholder="Ajouter une note rapide..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs" />
-              <button onclick="addQuickNote()" class="px-3 py-1.5 bg-[#14536e] text-white text-xs font-semibold rounded-lg">Ajouter</button>
+          <div class="p-3 space-y-2.5 flex-1">
+            <form onsubmit="addQuickDashboardNote(event)" class="edit-only flex flex-wrap gap-2 text-xs">
+              <input id="quickNoteText" type="text" required placeholder="Ajouter un rappel ou une note rapide..."
+                     class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-md border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+              <select id="quickNoteTag" class="px-2 py-1.5 rounded-md border border-slate-300 bg-white outline-none">
+                <option value="Technique">Technique</option>
+                <option value="Risque">Risque</option>
+                <option value="Décision">Décision</option>
+                <option value="Réunion">Réunion</option>
+                <option value="Idée">Idée</option>
+              </select>
+              <select id="quickNotePhase" class="px-2 py-1.5 rounded-md border border-slate-300 bg-white outline-none">
+                <option value="">Phase</option>
+                <option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option>
+                <option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option>
+                <option value="P7">P7</option><option value="P8">P8</option><option value="P9">P9</option>
+              </select>
+              <button type="submit" class="px-3 py-1.5 rounded-md bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Ajouter</button>
+            </form>
+            <div id="dashboardQuickNotes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PLANNING DES RÉUNIONS -->
+    <section id="tab-meetings" class="tab-panel hidden space-y-3">
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">Planning des Réunions &amp; Comités</h2>
+          <div id="meetingStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+        </div>
+        <div class="p-4 space-y-3">
+          <div id="meetingKPIs" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <form onsubmit="addMeeting(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
+            <input id="mtgTitle" type="text" required placeholder="Titre de la réunion" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]" />
+            <select id="mtgType" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
+              <option>Comité de Pilotage</option><option>Point Technique</option><option>Atelier</option><option>Suivi Migration</option>
+            </select>
+            <input id="mtgDate" type="date" required class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <input id="mtgTime" type="text" placeholder="10:00 - 11:00" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <input id="mtgLocation" type="text" placeholder="Lieu / Teams" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <input id="mtgParticipants" type="text" placeholder="Participants" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <input id="mtgAgenda" type="text" placeholder="Ordre du jour" class="md:col-span-3 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Planifier</button>
+          </form>
+          <div id="meetingFilters" class="flex flex-wrap gap-1.5"></div>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-xs border-collapse min-w-[800px]">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  <th class="px-3 py-2 text-left">Date / Heure</th>
+                  <th class="px-3 py-2 text-left">Réunion</th>
+                  <th class="px-3 py-2 text-left">Type</th>
+                  <th class="px-3 py-2 text-left">Lieu</th>
+                  <th class="px-3 py-2 text-left">Participants</th>
+                  <th class="px-3 py-2 text-center">Statut</th>
+                  <th class="px-3 py-2 text-center no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="meetingsBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PV DE RÉUNIONS -->
+    <section id="tab-pvs" class="tab-panel hidden space-y-3">
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">PV de Réunions &amp; Comptes-Rendus</h2>
+          <div class="flex items-center gap-2">
+            <input id="pvSearch" type="text" oninput="renderPVs()" placeholder="Rechercher un PV..." class="px-2.5 py-1 rounded text-xs text-slate-800 bg-white outline-none" />
+            <button type="button" onclick="togglePVForm()" class="edit-only px-3 py-1 rounded bg-white text-[#1B5E7B] text-xs font-semibold hover:bg-slate-100 cursor-pointer">+ Nouveau PV</button>
+          </div>
+        </div>
+        <div class="p-4 space-y-3">
+          <form id="pvForm" onsubmit="addPV(event)" class="hidden edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <input id="pvDate" type="date" required class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+              <input id="pvTitle" type="text" required placeholder="Titre du PV" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
             </div>
-            <div id="quickNotesList" class="space-y-1.5"></div>
+            <input id="pvParticipants" type="text" placeholder="Participants" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <textarea id="pvDecisions" rows="2" placeholder="Décisions clés (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none"></textarea>
+            <textarea id="pvActions" rows="2" placeholder="Plan d'actions (une par ligne)" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="togglePVForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer">Annuler</button>
+              <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Enregistrer PV</button>
+            </div>
+          </form>
+          <div id="pvList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: POINTS & VIGILANCE -->
+    <section id="tab-vigilance" class="tab-panel hidden space-y-3">
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">Points &amp; Vigilance (Risques / Actions)</h2>
+          <div id="vigilanceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+        </div>
+        <div class="p-4 space-y-3">
+          <form onsubmit="addVigilance(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
+            <input id="vigTitle" type="text" required placeholder="Point de vigilance / Risque" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <select id="vigCat" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
+              <option>Technique</option><option>Réseau</option><option>Stockage</option><option>Organisation</option><option>Sécurité</option>
+            </select>
+            <select id="vigSeverity" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
+              <option>Critique</option><option>Élevée</option><option selected>Moyenne</option><option>Faible</option>
+            </select>
+            <input id="vigOwner" type="text" placeholder="Responsable" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Ajouter</button>
+            <input id="vigMitigation" type="text" placeholder="Plan de mitigation / action préventive" class="md:col-span-6 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+          </form>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-xs border-collapse min-w-[750px]">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  <th class="px-3 py-2 text-left">Point / Risque</th>
+                  <th class="px-3 py-2 text-left">Catégorie</th>
+                  <th class="px-3 py-2 text-center">Criticité</th>
+                  <th class="px-3 py-2 text-center">Statut</th>
+                  <th class="px-3 py-2 text-left">Responsable</th>
+                  <th class="px-3 py-2 text-left">Mitigation</th>
+                  <th class="px-2 py-2 text-center edit-only">Action</th>
+                </tr>
+              </thead>
+              <tbody id="vigilanceBody" class="divide-y divide-slate-200"></tbody>
+            </table>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB: MEETINGS -->
-    <section id="tab-meetings" class="tab-panel hidden">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex items-center justify-between">
-          <h2 class="text-sm font-bold">Planning des Réunions</h2>
+    <!-- TAB 5: DOCUMENTATION & NOTES -->
+    <section id="tab-docs" class="tab-panel hidden space-y-3">
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">Documentation Technique par Phase (P1–P9)</h2>
+          <div id="phaseDocStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
         </div>
-        <div class="p-3 admin-only flex flex-wrap gap-2 border-b border-slate-100">
-          <input id="meetTitle" placeholder="Objet de la réunion" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs flex-1 min-w-[180px]" />
-          <input id="meetDate" placeholder="Date (JJ/MM/AAAA)" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs w-36" />
-          <input id="meetParticipants" placeholder="Participants" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs flex-1 min-w-[140px]" />
-          <button onclick="addMeeting()" class="px-4 py-1.5 bg-[#14536e] text-white text-xs font-semibold rounded-lg">+ Ajouter</button>
+        <div id="phaseDocFilters" class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap gap-1.5"></div>
+        <div id="phaseDocList"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+          <div class="corp-header px-4 py-2 flex items-center justify-between">
+            <h3 class="text-xs font-bold">Pièces jointes globales</h3>
+            <span id="filesCount" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/20">0 fichier(s)</span>
+          </div>
+          <div class="p-3 space-y-3 text-xs">
+            <div id="dropZone" class="edit-only border-2 border-dashed border-slate-300 rounded-lg p-4 text-center text-slate-500 transition">
+              Glissez-déposez des fichiers ici ou
+              <label class="text-[#1B5E7B] font-semibold underline cursor-pointer ml-1">
+                parcourir
+                <input type="file" multiple onchange="handleFiles(this.files)" class="hidden" />
+              </label>
+            </div>
+            <div id="filesList" class="space-y-1.5"></div>
+          </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-              <tr><th class="p-3">Objet</th><th class="p-3">Date</th><th class="p-3">Participants</th><th class="p-3 w-20 admin-only">Action</th></tr>
-            </thead>
-            <tbody id="meetingsBody" class="divide-y divide-slate-100"></tbody>
-          </table>
+
+        <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+          <div class="corp-header px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold">Notes rapides (Documentation)</h3>
+            <div id="noteFilters" class="flex flex-wrap gap-1 text-[10px]"></div>
+          </div>
+          <div class="p-3 space-y-2.5 text-xs">
+            <form onsubmit="addNote(event)" class="edit-only flex flex-wrap gap-2">
+              <input id="noteText" type="text" required placeholder="Écrire une note..." class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded border border-slate-300 outline-none focus:border-[#1B5E7B]" />
+              <select id="noteTag" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
+                <option value="Technique">Technique</option><option value="Risque">Risque</option><option value="Décision">Décision</option><option value="Réunion">Réunion</option><option value="Idée">Idée</option>
+              </select>
+              <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Ajouter</button>
+            </form>
+            <div id="notesList" class="space-y-2 max-h-[300px] overflow-y-auto"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB: PVs -->
-    <section id="tab-pvs" class="tab-panel hidden">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="corp-header px-4 py-2.5"><h2 class="text-sm font-bold">PV de Réunions</h2></div>
-        <div class="p-3 admin-only flex flex-wrap gap-2 border-b border-slate-100">
-          <input id="pvTitle" placeholder="Titre du PV" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs flex-1 min-w-[180px]" />
-          <input id="pvSummary" placeholder="Décisions / Résumé" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs flex-1 min-w-[200px]" />
-          <button onclick="addPV()" class="px-4 py-1.5 bg-[#14536e] text-white text-xs font-semibold rounded-lg">+ Ajouter PV</button>
+    <!-- TAB 6: NOTES WORKSPACE -->
+    <section id="tab-notes" class="tab-panel hidden space-y-3">
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">Espace Notes &amp; Mémo Technique</h2>
+          <div id="notesWorkspaceStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
         </div>
-        <div id="pvList" class="p-3 space-y-2"></div>
+        <div class="p-4 space-y-3">
+          <form onsubmit="addWorkspaceNote(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+              <input id="wsNoteTitle" type="text" required placeholder="Titre de la note" class="md:col-span-2 px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]" />
+              <select id="wsNoteTag" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
+                <option value="Technique">Technique</option><option value="Risque">Risque</option><option value="Décision">Décision</option><option value="Réunion">Réunion</option><option value="Idée">Idée</option>
+              </select>
+              <select id="wsNotePhase" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
+                <option value="">Aucune phase</option>
+                <option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option>
+                <option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option>
+                <option value="P7">P7</option><option value="P8">P8</option><option value="P9">P9</option>
+              </select>
+            </div>
+            <textarea id="wsNoteText" rows="2" required placeholder="Contenu de la note..." class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
+                <input id="wsNotePinned" type="checkbox" class="rounded border-slate-300" />
+                Épingler en haut
+              </label>
+              <button type="submit" class="px-3.5 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Enregistrer la note</button>
+            </div>
+          </form>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5" id="wsNoteTagFilters"></div>
+            <input id="notesSearch" type="text" oninput="renderNotesWorkspace()" placeholder="Rechercher dans les notes..." class="px-2.5 py-1 rounded border border-slate-300 text-xs outline-none focus:border-[#1B5E7B]" />
+          </div>
+          <div id="wsNotePhaseFilters" class="flex flex-wrap gap-1"></div>
+          <div id="notesWorkspaceList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB: VIGILANCE -->
-    <section id="tab-vigilance" class="tab-panel hidden">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="corp-header px-4 py-2.5"><h2 class="text-sm font-bold">Points & Vigilance</h2></div>
-        <div class="p-3 admin-only flex flex-wrap gap-2 border-b border-slate-100">
-          <input id="vigItem" placeholder="Point de vigilance / Risque" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs flex-1 min-w-[200px]" />
-          <select id="vigLevel" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs">
-            <option value="Haute">Critique / Haute</option>
-            <option value="Moyenne">Moyenne</option>
-            <option value="Basse">Basse</option>
-          </select>
-          <button onclick="addVigilance()" class="px-4 py-1.5 bg-[#14536e] text-white text-xs font-semibold rounded-lg">+ Ajouter</button>
+    <!-- TAB 7: ÉQUIPE -->
+    <section id="tab-team" class="tab-panel hidden space-y-3">
+      <div class="bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+        <div class="corp-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">Équipe Projet &amp; Gouvernance</h2>
+          <div id="teamStats" class="flex flex-wrap gap-1.5 text-[10px]"></div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
-              <tr><th class="p-3">Point de vigilance</th><th class="p-3">Niveau</th><th class="p-3 w-20 admin-only">Action</th></tr>
-            </thead>
-            <tbody id="vigilanceBody" class="divide-y divide-slate-100"></tbody>
-          </table>
+        <div class="p-4 space-y-3">
+          <form onsubmit="addTeamMember(event)" class="edit-only bg-slate-50 border border-slate-200 rounded-lg p-3 grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
+            <input id="tmName" type="text" required placeholder="Nom complet" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <input id="tmRole" type="text" required placeholder="Rôle / Fonction" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <select id="tmStatus" class="px-2 py-1.5 rounded border border-slate-300 bg-white outline-none">
+              <option>Disponible</option><option>Occupé</option><option>Absent</option>
+            </select>
+            <input id="tmScope" type="text" placeholder="Périmètre / Responsabilités" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white outline-none" />
+            <button type="submit" class="px-3 py-1.5 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">+ Ajouter membre</button>
+          </form>
+          <div id="teamList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB: DOCS -->
-    <section id="tab-docs" class="tab-panel hidden">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="corp-header px-4 py-2.5"><h2 class="text-sm font-bold">Documentation & Livrables par Phase</h2></div>
-        <div id="phaseDocList" class="p-4 text-xs text-slate-600 space-y-2"></div>
-      </div>
-    </section>
-
-    <!-- TAB: NOTES -->
-    <section id="tab-notes" class="tab-panel hidden">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="corp-header px-4 py-2.5"><h2 class="text-sm font-bold">Espace Notes</h2></div>
-        <div class="p-3 admin-only flex gap-2 border-b border-slate-100">
-          <input id="noteWorkspaceInput" placeholder="Écrire une note détaillée..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs" />
-          <button onclick="addWorkspaceNote()" class="px-4 py-1.5 bg-[#14536e] text-white text-xs font-semibold rounded-lg">+ Ajouter</button>
-        </div>
-        <div id="notesWorkspaceList" class="p-3 space-y-2"></div>
-      </div>
-    </section>
-
-    <!-- TAB: TEAM -->
-    <section id="tab-team" class="tab-panel hidden">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="corp-header px-4 py-2.5 flex items-center justify-between">
-          <h2 class="text-sm font-bold">Équipe Projet & Gouvernance</h2>
-          <span id="teamSummary" class="text-xs bg-white/15 px-3 py-0.5 rounded-full">0 Membre(s)</span>
-        </div>
-        <div class="p-3 admin-only grid grid-cols-1 md:grid-cols-5 gap-2 border-b border-slate-100">
-          <input id="tmName" placeholder="Nom complet" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs" />
-          <input id="tmRole" placeholder="Rôle / Fonction" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs" />
-          <select id="tmStatus" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs">
-            <option value="Disponible">Disponible</option>
-            <option value="Occupé">Occupé</option>
-          </select>
-          <input id="tmScope" placeholder="Périmètre / Responsabilités" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs" />
-          <button onclick="addTeamMember()" class="px-3 py-1.5 bg-[#14536e] text-white text-xs font-semibold rounded-lg">+ Ajouter membre</button>
-        </div>
-        <div id="teamList" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-      </div>
-    </section>
   </div>
 
-  <!-- MODAL: EDIT PHASE -->
-  <div id="editModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+  <!-- Phase Edit Modal -->
+  <div id="phaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-xl border border-slate-300 shadow-2xl w-full max-w-lg overflow-hidden">
       <div class="corp-header px-4 py-3 flex items-center justify-between">
-        <h3 id="editModalTitle" class="text-sm font-bold">Modifier phase</h3>
-        <button onclick="closeEditModal()" class="text-white/80 hover:text-white text-lg leading-none">&times;</button>
+        <h3 id="modalTitle" class="text-sm font-bold">Modifier Phase</h3>
+        <button type="button" onclick="closeModal()" class="text-white/80 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
       </div>
-      <div class="p-4 space-y-3 text-xs">
-        <input type="hidden" id="editIdx" />
+      <form onsubmit="savePhase(event)" class="p-4 space-y-3 text-xs">
+        <input id="editPhaseId" type="hidden" />
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Nom de la phase</label>
-          <input id="editName" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          <input id="editName" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Début (JJ/MM)</label>
-            <input id="editDebut" type="text" oninput="syncFromDebutStr()" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+            <input id="editDebutStr" type="text" oninput="syncFromDebutStr()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Durée (j)</label>
-            <input id="editDuration" type="number" min="1" max="30" oninput="syncFromDuration()" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+            <input id="editDuree" type="number" min="1" max="30" oninput="syncFromDuree()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Fin (JJ/MM)</label>
-            <input id="editFin" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-slate-50" readonly />
+            <input id="editFinStr" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jour début Gantt (1–30)</label>
-            <input id="editStartDay" type="number" min="1" max="30" oninput="syncFromStartDay()" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+            <input id="editStartDay" type="number" min="1" max="30" oninput="syncFromStartDay()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jour fin Gantt (1–30)</label>
-            <input id="editEndDay" type="number" min="1" max="30" oninput="syncFromEndDay()" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+            <input id="editEndDay" type="number" min="1" max="30" oninput="syncFromEndDay()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 outline-none focus:border-[#1B5E7B]" />
           </div>
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Statut</label>
+            <select id="editStatus" onchange="syncColorWithStatus()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
+              <option value="Terminé">Terminé</option>
+              <option value="En cours">En cours</option>
+              <option value="À venir">À venir</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Couleur de barre</label>
+            <select id="editColor" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white outline-none focus:border-[#1B5E7B]">
+              <option value="bar-green">Vert (Terminé)</option>
+              <option value="bar-blue">Bleu (En cours)</option>
+              <option value="bar-orange">Orange (À venir)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer">Annuler</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#1B5E7B] hover:bg-[#154b62] text-white font-semibold cursor-pointer">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-xl border border-slate-300 shadow-2xl w-full max-w-sm overflow-hidden">
+      <div class="bg-red-600 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-bold">Réinitialiser le portail</h3>
+        <button type="button" onclick="closeResetModal()" class="text-white/80 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
       </div>
-      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button onclick="closeEditModal()" class="px-3 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white">Annuler</button>
-        <button onclick="savePhaseEdit()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#14536e] text-white">Enregistrer</button>
+      <div class="p-4 text-xs text-slate-700 space-y-3">
+        <p>Voulez-vous vraiment restaurer les données par défaut du projet ? Toutes vos modifications locales seront écrasées.</p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeResetModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold cursor-pointer">Annuler</button>
+          <button type="button" onclick="confirmReset()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer">Réinitialiser</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: RESET -->
-  <div id="resetModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-5 space-y-4">
-      <h3 class="text-sm font-bold text-slate-800">Réinitialiser le portail ?</h3>
-      <p class="text-xs text-slate-600">Toutes les données partagées sur Cloudflare KV et locales seront remises aux valeurs par défaut.</p>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeResetModal()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg">Annuler</button>
-        <button onclick="confirmReset()" class="px-3 py-1.5 text-xs bg-red-600 text-white font-semibold rounded-lg">Réinitialiser</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 rounded-lg shadow-lg opacity-0 transition pointer-events-none z-50"></div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg no-print"></div>
 
   <script>
-    const STORAGE_KEY = "pmo_tman_proxmox_v1";
-    const TODAY_DAY = 3; // J3 = Mer 30/12/2026
-    const PROJECT_START_DATE = new Date(2026, 11, 28); // Lundi 28/12/2026
+    const STORAGE_KEY = 'pmo_nutanix_proxmox_portal_full_v1';
+    const AUTH_KEY = 'pmo_auth_user_v1';
+    const TODAY_DAY_INDEX = 3; // Mercredi 30/12/2026 = J3
+    const USERS = {
+      ayoub: { pass: 'admin123', name: 'Ayoub BEN MOUSSA', role: 'admin', label: 'Admin' },
+      soufiane: { pass: 'admin123', name: 'Soufiane Bouchtita', role: 'admin', label: 'Admin' },
+      tman: { pass: 'TMAN123', name: 'Équipe TMAN', role: 'viewer', label: 'Lecture seule' }
+    };
+    let currentUser = null;
+    let memoryFallback = null;
+    let usingLocalStorage = true;
+    let currentTab = 'dashboard';
+    let activeNoteFilter = 'Tous';
+    let activeWsNoteTag = 'Tous';
+    let activeWsNotePhase = 'Toutes';
+    let activeMeetingFilter = 'Toutes';
+    let activePhaseDocFilter = 'Toutes';
+    let isPresentation = false;
+    let saveBadgeTimer = null;
 
-    const USERS = [
-      { user: "ayoub", pass: "admin123", name: "Ayoub BEN MOUSSA", role: "admin" },
-      { user: "soufiane", pass: "admin123", name: "Soufiane Bouchtita", role: "admin" },
-      { user: "tman", pass: "TMAN123", name: "Équipe T·MAN", role: "readonly" }
-    ];
-
-    function buildGanttDates() {
+    // 30 business days starting Monday 28/12/2026 (J1)
+    const GANTT_DATES = (() => {
       const dates = [];
-      const cur = new Date(PROJECT_START_DATE);
+      const cur = new Date(2026, 11, 28);
       while (dates.length < 30) {
-        const d = cur.getDay();
-        if (d !== 0 && d !== 6) dates.push(new Date(cur));
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) {
+          const dd = String(cur.getDate()).padStart(2, '0');
+          const mm = String(cur.getMonth() + 1).padStart(2, '0');
+          dates.push(`${dd}/${mm}`);
+        }
         cur.setDate(cur.getDate() + 1);
       }
       return dates;
-    }
-    const GANTT_DATES = buildGanttDates();
-    const fmtDDMM = (dt) => `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}`;
+    })();
 
+    function dateStrToDayIndex(str) {
+      if (!str) return null;
+      const clean = str.trim();
+      const idx = GANTT_DATES.indexOf(clean);
+      return idx >= 0 ? idx + 1 : null;
+    }
+
+    function dayIndexToDateStr(day) {
+      const clamped = Math.max(1, Math.min(30, Math.round(day)));
+      return GANTT_DATES[clamped - 1];
+    }
+
+    function syncFromDebutStr() {
+      const debutStr = document.getElementById('editDebutStr').value.trim();
+      const startDay = dateStrToDayIndex(debutStr);
+      if (startDay) {
+        document.getElementById('editStartDay').value = startDay;
+        const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+        const endDay = Math.min(30, startDay + duree - 1);
+        document.getElementById('editEndDay').value = endDay;
+        document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
+      }
+    }
+
+    function syncFromDuree() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      const endDay = Math.min(30, startDay + duree - 1);
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
+    }
+
+    function syncFromStartDay() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const duree = Math.max(1, Number(document.getElementById('editDuree').value) || 1);
+      const endDay = Math.min(30, startDay + duree - 1);
+      document.getElementById('editDebutStr').value = dayIndexToDateStr(startDay);
+      document.getElementById('editEndDay').value = endDay;
+      document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
+    }
+
+    function syncFromEndDay() {
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value) || 1));
+      const endDay = Math.max(startDay, Math.min(30, Number(document.getElementById('editEndDay').value) || startDay));
+      document.getElementById('editDuree').value = endDay - startDay + 1;
+      document.getElementById('editFinStr').value = dayIndexToDateStr(endDay);
+    }
+
+    // Default Project State
     const DEFAULT_STATE = {
+      meta: {
+        nom: 'Migration Nutanix vers Proxmox VE 9.3 + Ceph',
+        directeur: 'Soufiane Bouchtita (Directeur Infrastructures IT — T-MAN)',
+        priorite: 'Élevée',
+        debut: '28/12/2026 (J1)',
+        fin: '08/02/2027',
+        realise: 'Ayoub BEN MOUSSA',
+        sponsor: 'Direction IT / T-MAN',
+        supervision: 'Achraf Oueldelferraga (IT Infrastructure and Cloud Engineer) • Yassine Riad (Ingénieur Systèmes et Workplace)',
+        statutActuelText: 'Phase 1 : Étude & Analyse — en cours (J3/30)'
+      },
       rag: [
-        { label: "Global", status: "vert" },
-        { label: "Planning", status: "vert" },
-        { label: "Technique", status: "vert" },
-        { label: "Risques", status: "orange" },
-        { label: "Budget", status: "vert" }
+        { label: 'Statut Global', value: 'A' },
+        { label: 'Statut Actuel', value: 'G' },
+        { label: 'Statut Précédent', value: 'G' },
+        { label: 'Coûts', value: 'G' },
+        { label: 'Bénéfices', value: 'G' },
+        { label: 'Jalons', value: 'G' },
+        { label: 'Ressources', value: 'A' },
+        { label: 'Risques', value: 'A' },
+        { label: 'Problèmes', value: 'G' },
+        { label: 'Gouvernance', value: 'G' }
       ],
       phases: [
-        { code: "P1", name: "Phase 1 : Étude & Analyse", startDay: 1, endDay: 2, debut: "28/12", fin: "29/12" },
-        { code: "P2", name: "Phase 2 : Préparation Physique & IPMI", startDay: 3, endDay: 4, debut: "30/12", fin: "31/12" },
-        { code: "P3", name: "Phase 3 : Installation Proxmox VE 9.3", startDay: 5, endDay: 6, debut: "01/01", fin: "04/01" },
-        { code: "P4", name: "Phase 4 : Réseau LACP & Cluster", startDay: 7, endDay: 8, debut: "05/01", fin: "06/01" },
-        { code: "P5", name: "Phase 5 : Déploiement Ceph & KVM", startDay: 9, endDay: 11, debut: "07/01", fin: "11/01" },
-        { code: "P6", name: "Phase 6 : Migration des VMs", startDay: 12, endDay: 18, debut: "12/01", fin: "20/01" },
-        { code: "P7", name: "Phase 7 : Tests de Validation & HA", startDay: 19, endDay: 23, debut: "21/01", fin: "27/01" },
-        { code: "P8", name: "Phase 8 : Réplication Inter-Sites", startDay: 24, endDay: 27, debut: "28/01", fin: "02/02" },
-        { code: "P9", name: "Phase 9 : Mise en Production & Rollback", startDay: 28, endDay: 30, debut: "03/02", fin: "05/02" }
+        { id: 1, code: 'P1', name: 'Phase 1 : Étude & Analyse', debutStr: '28/12', duree: 10, finStr: '11/01', startDay: 1, endDay: 10, status: 'En cours', color: 'bar-blue' },
+        { id: 2, code: 'P2', name: 'Phase 2 : Préparation Physique & IPMI', debutStr: '11/01', duree: 2, finStr: '13/01', startDay: 11, endDay: 12, status: 'À venir', color: 'bar-orange' },
+        { id: 3, code: 'P3', name: 'Phase 3 : Installation Proxmox VE 9.3', debutStr: '13/01', duree: 2, finStr: '15/01', startDay: 13, endDay: 14, status: 'À venir', color: 'bar-orange' },
+        { id: 4, code: 'P4', name: 'Phase 4 : Réseau LACP & Cluster', debutStr: '15/01', duree: 1, finStr: '18/01', startDay: 15, endDay: 15, status: 'À venir', color: 'bar-orange' },
+        { id: 5, code: 'P5', name: 'Phase 5 : Déploiement Ceph & KVM', debutStr: '18/01', duree: 2, finStr: '20/01', startDay: 16, endDay: 17, status: 'À venir', color: 'bar-orange' },
+        { id: 6, code: 'P6', name: 'Phase 6 : Migration des VMs', debutStr: '20/01', duree: 3, finStr: '25/01', startDay: 18, endDay: 20, status: 'À venir', color: 'bar-orange' },
+        { id: 7, code: 'P7', name: 'Phase 7 : Tests de Validation & HA', debutStr: '25/01', duree: 5, finStr: '01/02', startDay: 21, endDay: 25, status: 'À venir', color: 'bar-orange' },
+        { id: 8, code: 'P8', name: 'Phase 8 : Réplication Inter-Sites', debutStr: '29/01', duree: 4, finStr: '04/02', startDay: 25, endDay: 28, status: 'À venir', color: 'bar-orange' },
+        { id: 9, code: 'P9', name: 'Phase 9 : Mise en Production & Rollback', debutStr: '04/02', duree: 2, finStr: '08/02', startDay: 29, endDay: 30, status: 'À venir', color: 'bar-orange' }
       ],
       pmo: [
-        { label: "Architecture validée (DAT)", done: true },
-        { label: "Accès IPMI / BMC testés (3x NX-3360-G6)", done: true },
-        { label: "Sauvegarde pré-migration vérifiée", done: false },
-        { label: "Validation LACP & VLAN", done: false },
-        { label: "Cluster Ceph sain (HEALTH_OK)", done: false }
+        { label: 'Architecture validée (DAT)', value: 'G' },
+        { label: 'Inventaire hardware conforme', value: 'G' },
+        { label: 'Plan de migration approuvé', value: 'G' },
+        { label: 'Stockage Ceph dimensionné', value: 'G' },
+        { label: 'Ressources IT disponibles', value: 'A' },
+        { label: 'Plan de rollback défini', value: 'G' },
+        { label: 'Réseau LACP configuré', value: 'G' }
       ],
       meetings: [
-        { title: "Kick-off Migration Nutanix → Proxmox", date: "28/12/2026", participants: "Ayoub, Soufiane, Achraf, Yassine" },
-        { title: "Revue Architecture Ceph & LACP", date: "04/01/2027", participants: "Ayoub, Soufiane, Achraf" }
+        {
+          id: 1,
+          title: 'Kick-off Projet & Validation DAT',
+          type: 'Comité de Pilotage',
+          date: '2026-12-28',
+          time: '10:00 - 11:30',
+          location: 'Salle Infra / Teams',
+          participants: 'Soufiane Bouchtita, Ayoub BEN MOUSSA, Achraf Oueldelferraga, Yassine Riad',
+          agenda: 'Lancement officiel, validation du DAT et du planning 6 semaines.',
+          status: 'Terminée'
+        },
+        {
+          id: 2,
+          title: 'Atelier Architecture Ceph & LACP',
+          type: 'Atelier',
+          date: '2027-01-05',
+          time: '14:00 - 16:00',
+          location: 'Teams',
+          participants: 'Achraf Oueldelferraga, Ayoub BEN MOUSSA, Yassine Riad',
+          agenda: 'Conception réseau LACP 10GbE, dimensionnement Ceph (12 OSDs HDD 2 To, Size 3 / Min 2).',
+          status: 'Confirmée'
+        },
+        {
+          id: 3,
+          title: 'Point Préparation Physique & IPMI',
+          type: 'Point Technique',
+          date: '2027-01-11',
+          time: '09:30 - 10:30',
+          location: 'Datacenter / Teams',
+          participants: 'Ayoub BEN MOUSSA, Yassine Riad',
+          agenda: 'Vérification câblage, IPMI et état matériel des 3 nœuds Nutanix NX-3360-G6.',
+          status: 'Planifiée'
+        },
+        {
+          id: 4,
+          title: 'Comité Go / No-Go Migration VMs',
+          type: 'Comité de Pilotage',
+          date: '2027-01-20',
+          time: '15:00 - 16:00',
+          location: 'Salle Direction / Teams',
+          participants: 'Direction IT / T-MAN, Soufiane Bouchtita, Achraf Oueldelferraga, Ayoub BEN MOUSSA',
+          agenda: 'Validation santé cluster Proxmox/Ceph, NTP (<50ms) et feu vert migration Veeam / qcow2.',
+          status: 'Planifiée'
+        },
+        {
+          id: 5,
+          title: 'Bilan Mise en Production & Rollback',
+          type: 'Suivi Migration',
+          date: '2027-02-08',
+          time: '11:00 - 12:00',
+          location: 'Salle Infra / Teams',
+          participants: 'Soufiane Bouchtita, Ayoub BEN MOUSSA, Achraf Oueldelferraga, Yassine Riad',
+          agenda: 'Clôture migration, validation période de rollback 7 jours et transfert vers MCO.',
+          status: 'Planifiée'
+        }
       ],
       pvs: [
-        { title: "PV #1 — Validation du Kick-off", summary: "Cadrage validé sur 30 jours ouvrés (P1–P9). Exécution confiée à Ayoub BEN MOUSSA." }
+        {
+          id: 1,
+          date: '2026-12-28',
+          title: 'Kick-off — Migration Nutanix vers Proxmox VE 9.3 + Ceph',
+          participants: 'Soufiane Bouchtita, Ayoub BEN MOUSSA, Achraf Oueldelferraga, Yassine Riad',
+          decisions: [
+            'Validation du périmètre : 3 nœuds NX-3360-G6, 12 OSDs HDD 2 To (Size 3 / Min 2).',
+            'Maintien de l’ancien cluster Nutanix pendant 7 jours pour assurer le rollback.'
+          ],
+          actions: [
+            'Vérifier la synchronisation NTP (<50ms) — Achraf Oueldelferraga — 05/01/2027',
+            'Finaliser l’inventaire IPMI et adressage LACP 10GbE — Ayoub BEN MOUSSA — 11/01/2027'
+          ]
+        }
       ],
       vigilance: [
-        { item: "Compatibilité firmware BMC / BIOS NX-3360-G6", level: "Haute" },
-        { item: "Fenêtre de coupure pour la migration des VMs critiques", level: "Moyenne" },
-        { item: "Débit réseau inter-sites pour la réplication (P8)", level: "Moyenne" }
+        {
+          id: 1,
+          title: 'Synchronisation NTP (<50ms)',
+          category: 'Technique',
+          severity: 'Critique',
+          status: 'Ouvert',
+          owner: 'Achraf Oueldelferraga',
+          mitigation: 'Configurer chrony vers le serveur NTP interne et vérifier l’offset sur les 3 nœuds avant création du cluster Ceph.'
+        },
+        {
+          id: 2,
+          title: 'Contrôle LACP 10GbE',
+          category: 'Réseau',
+          severity: 'Élevée',
+          status: 'En cours',
+          owner: 'Ayoub BEN MOUSSA',
+          mitigation: 'Tester l’agrégation bond0 et le basculement des ports sur les switchs cœur de réseau.'
+        },
+        {
+          id: 3,
+          title: 'Rollback 7 jours (Ancien Nutanix)',
+          category: 'Organisation',
+          severity: 'Moyenne',
+          status: 'Ouvert',
+          owner: 'Yassine Riad',
+          mitigation: 'Conserver les sauvegardes Veeam et documenter la procédure de retour arrière rapide.'
+        }
       ],
       notes: [
-        "Cluster cible : Proxmox VE 9.3 + Ceph HCI",
-        "Noeuds : 3x Nutanix NX-3360-G6"
+        {
+          id: 1,
+          title: 'Synchronisation NTP (<50ms)',
+          tag: 'Technique',
+          phase: 'P3',
+          pinned: true,
+          text: 'Vérifier la synchronisation NTP (<50ms) sur les 3 nœuds NX-3360-G6 avant déploiement Ceph.',
+          date: '28/12/2026 09:30'
+        },
+        {
+          id: 2,
+          title: 'Plan de Rollback 7 jours',
+          tag: 'Décision',
+          phase: 'P9',
+          pinned: true,
+          text: 'Maintien de l’ancien cluster Nutanix pendant 7 jours pour assurer le rollback rapide en cas d’incident.',
+          date: '29/12/2026 14:15'
+        },
+        {
+          id: 3,
+          title: 'Rappel IPs IPMI & Console',
+          tag: 'Technique',
+          phase: 'P2',
+          pinned: false,
+          text: 'Centraliser les adresses IP BMC/IPMI et mots de passe de management avant montage ISO Proxmox VE 9.3.',
+          date: '30/12/2026 10:05'
+        },
+        {
+          id: 4,
+          title: 'Contrôle LACP 10GbE',
+          tag: 'Risque',
+          phase: 'P4',
+          pinned: false,
+          text: 'Tester l’agrégation bond0 802.3ad sur les switchs cœur de réseau avant la bascule du trafic Ceph.',
+          date: '30/12/2026 15:20'
+        }
+      ],
+      files: [],
+      phaseDocs: [
+        {
+          id: 1,
+          code: 'P1',
+          title: 'Phase 1 : Étude & Analyse',
+          objective: 'Audit complet de l’existant Nutanix NX-3360-G6, inventaire des VMs et validation du dimensionnement Ceph (12 OSDs HDD 2 To, Size 3 / Min 2).',
+          deliverables: 'DAT validé, matrice des flux réseau, inventaire VMs & dépendances.',
+          checklist: [
+            { id: 101, text: 'Audit Nutanix NX-3360-G6 (CPU, RAM, IOPS)', done: true },
+            { id: 102, text: 'Inventaire complet des VMs et stockage', done: true },
+            { id: 103, text: 'Dimensionnement Ceph (12 OSDs HDD 2 To, Size 3 / Min 2)', done: false },
+            { id: 104, text: 'Validation officielle du DAT', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 2,
+          code: 'P2',
+          title: 'Phase 2 : Préparation Physique & IPMI',
+          objective: 'Contrôle matériel, câblage 10GbE, mise à jour firmware BMC/IPMI et montage de l’ISO Proxmox VE 9.3.',
+          deliverables: 'Plan d’adressage management/IPMI, rapport de conformité hardware.',
+          checklist: [
+            { id: 201, text: 'Vérification câblage réseau 10GbE redondant', done: false },
+            { id: 202, text: 'Mise à jour firmware BMC / IPMI sur les 3 nœuds', done: false },
+            { id: 203, text: 'Validation plan d’adressage management', done: false },
+            { id: 204, text: 'Montage ISO Proxmox VE 9.3 via console virtuelle', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 3,
+          code: 'P3',
+          title: 'Phase 3 : Installation Proxmox VE 9.3',
+          objective: 'Installation de l’OS Proxmox VE 9.3 sur les 3 nœuds, configuration hostname/DNS/NTP (<50ms) et dépôts.',
+          deliverables: '3 nœuds Proxmox VE 9.3 opérationnels et à jour.',
+          checklist: [
+            { id: 301, text: 'Installation Proxmox VE 9.3 sur les 3 nœuds', done: false },
+            { id: 302, text: 'Configuration hostname, DNS et NTP (<50ms)', done: false },
+            { id: 303, text: 'Activation dépôts enterprise / no-subscription & updates', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 4,
+          code: 'P4',
+          title: 'Phase 4 : Réseau LACP & Cluster',
+          objective: 'Configuration bond0 / LACP 802.3ad 10GbE, séparation des VLANs Corosync/Ceph/VM et création du cluster Proxmox HA.',
+          deliverables: 'Fichiers /etc/network/interfaces, cluster quorum 3/3 validé.',
+          checklist: [
+            { id: 401, text: 'Configuration bond0 / LACP 802.3ad 10GbE', done: false },
+            { id: 402, text: 'Création des VLANs Corosync, Ceph et VMs', done: false },
+            { id: 403, text: 'Création du cluster Proxmox HA et vérification quorum', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 5,
+          code: 'P5',
+          title: 'Phase 5 : Déploiement Ceph & KVM',
+          objective: 'Installation de Ceph, déploiement des MON/MGR, ajout des 12 OSDs HDD 2 To et création du pool RBD (Size 3 / Min 2).',
+          deliverables: 'Cluster Ceph HEALTH_OK, pool RBD prêt pour la production.',
+          checklist: [
+            { id: 501, text: 'Installation packages Ceph sur les 3 nœuds', done: false },
+            { id: 502, text: 'Déploiement des services MON et MGR', done: false },
+            { id: 503, text: 'Ajout des 12 OSDs HDD 2 To', done: false },
+            { id: 504, text: 'Création pool RBD (Size 3 / Min 2) et contrôle HEALTH_OK', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 6,
+          code: 'P6',
+          title: 'Phase 6 : Migration des VMs',
+          objective: 'Backup Veeam préalable, conversion/import qcow2/raw, migration à chaud des VMs critiques et validation des services.',
+          deliverables: 'Tableau de suivi des VMs migrées, PV de validation applicative.',
+          checklist: [
+            { id: 601, text: 'Sauvegarde complète Veeam avant bascule', done: false },
+            { id: 602, text: 'Conversion et import des disques qcow2 / raw', done: false },
+            { id: 603, text: 'Migration à chaud des VMs critiques', done: false },
+            { id: 604, text: 'Validation fonctionnelle des services métiers', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 7,
+          code: 'P7',
+          title: 'Phase 7 : Tests de Validation & HA',
+          objective: 'Exécution des tests de failover HA (arrêt d’un nœud), benchmark I/O Ceph et validation des sauvegardes.',
+          deliverables: 'Rapport de tests HA & performances I/O Ceph.',
+          checklist: [
+            { id: 701, text: 'Test failover HA (simulation arrêt d’un nœud)', done: false },
+            { id: 702, text: 'Benchmark I/O Ceph (latence, débit lecture/écriture)', done: false },
+            { id: 703, text: 'Validation réseau redondant et plan de sauvegardes', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 8,
+          code: 'P8',
+          title: 'Phase 8 : Réplication Inter-Sites',
+          objective: 'Configuration de la réplication ZFS/Ceph mirroring ou Proxmox Backup Server (PBS) inter-sites et test de restauration.',
+          deliverables: 'Politique de réplication active, compte-rendu de test PRA.',
+          checklist: [
+            { id: 801, text: 'Configuration ZFS/Ceph mirroring ou PBS inter-sites', done: false },
+            { id: 802, text: 'Vérification première synchronisation complète', done: false },
+            { id: 803, text: 'Test de restauration de VM depuis le site secondaire', done: false }
+          ],
+          files: []
+        },
+        {
+          id: 9,
+          code: 'P9',
+          title: 'Phase 9 : Mise en Production & Rollback',
+          objective: 'Bascule DNS/utilisateurs, activation du monitoring et maintien de l’ancien Nutanix 7 jours pour assurer le rollback.',
+          deliverables: 'PV de mise en production, dossier d’exploitation (DEX).',
+          checklist: [
+            { id: 901, text: 'Bascule DNS et ouverture aux utilisateurs', done: false },
+            { id: 902, text: 'Activation supervision / alertes Proxmox & Ceph', done: false },
+            { id: 903, text: 'Maintien ancien cluster Nutanix (fenêtre rollback 7 jours)', done: false }
+          ],
+          files: []
+        }
       ],
       team: [
-        { name: "Soufiane Bouchtita", role: "Directeur Infrastructures IT — T-MAN", status: "Disponible", scope: "Sponsor / Supervision générale / Décision / Validation", initials: "SB", photo: "" },
-        { name: "Ayoub BEN MOUSSA", role: "Réalisateur — Exécution du projet (Infrastructure & Technology)", status: "Disponible", scope: "Réalisation complète de bout en bout (P1–P9) : Étude, IPMI, Proxmox VE 9.3, LACP, Ceph, Migration, Tests, Réplication & Prod", initials: "AB", photo: "ayoub.png" },
-        { name: "Achraf Oueldelferraga", role: "IT Infrastructure and Cloud Engineer", status: "Disponible", scope: "Supervision projet, architecture, validation des normes techniques & Nutanix", initials: "AO", photo: "" },
-        { name: "Yassine Riad", role: "Ingénieur Systèmes et Workplace", status: "Disponible", scope: "Supervision opérationnelle (nœuds Nutanix G6, accès BMC/OS, système stockage, appui terrain)", initials: "YR", photo: "" }
+        {
+          id: 1,
+          name: 'Soufiane Bouchtita',
+          role: 'Directeur Infrastructures IT — T-MAN',
+          raci: 'A',
+          status: 'Disponible',
+          scope: 'Sponsor / Supervision générale / Décision / Validation'
+        },
+        {
+          id: 2,
+          name: 'Ayoub BEN MOUSSA',
+          role: 'Réalisateur — Exécution du projet • Infrastructure and Technology',
+          raci: 'R',
+          status: 'Disponible',
+          scope: 'Réalisation complète de bout en bout (P1–P9) : Étude, IPMI, Proxmox VE 9.3, LACP, Ceph, Migration, Tests, Réplication & Prod'
+        },
+        {
+          id: 3,
+          name: 'Achraf Oueldelferraga',
+          role: 'IT Infrastructure and Cloud Engineer',
+          raci: 'R',
+          status: 'Disponible',
+          scope: 'Supervision projet, architecture, validation des normes techniques & Nutanix'
+        },
+        {
+          id: 4,
+          name: 'Yassine Riad',
+          role: 'Ingénieur Systèmes et Workplace',
+          raci: 'C',
+          status: 'Occupé',
+          scope: 'Supervision opérationnelle (nœuds Nutanix G6, accès BMC/OS, système stockage, appui terrain)'
+        }
       ]
     };
 
-    let currentUser = null;
-    let state = loadLocalState();
-    let cloudAvailable = false;
-
-    function setSyncStatus(mode, text) {
-      const el = document.getElementById("syncBadge");
-      if (!el) return;
-      if (mode === "ok") {
-        el.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300";
-        el.textContent = "● " + (text || "Cloud Sync actif (KV)");
-      } else if (mode === "sync") {
-        el.className = "px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-300";
-        el.textContent = "● " + (text || "Synchronisation...");
-      } else {
-        el.className = "px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300";
-        el.textContent = "● " + (text || "Mode local");
-      }
-    }
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
+    function cloneDefaults() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    function saveLocalState() {
-      try {
-        const str = JSON.stringify(state);
-        localStorage.setItem(STORAGE_KEY, str);
-        sessionStorage.setItem(STORAGE_KEY, str);
-      } catch (e) {}
+    function normalizeState(parsed) {
+      return {
+        meta: { ...cloneDefaults().meta, ...(parsed.meta || {}) },
+        rag: Array.isArray(parsed.rag) ? parsed.rag : cloneDefaults().rag,
+        phases: Array.isArray(parsed.phases) ? parsed.phases : cloneDefaults().phases,
+        pmo: Array.isArray(parsed.pmo) ? parsed.pmo : cloneDefaults().pmo,
+        meetings: Array.isArray(parsed.meetings) ? parsed.meetings : cloneDefaults().meetings,
+        pvs: Array.isArray(parsed.pvs) ? parsed.pvs : cloneDefaults().pvs,
+        vigilance: Array.isArray(parsed.vigilance) ? parsed.vigilance : cloneDefaults().vigilance,
+        notes: Array.isArray(parsed.notes) ? parsed.notes : cloneDefaults().notes,
+        files: Array.isArray(parsed.files) ? parsed.files : [],
+        phaseDocs: Array.isArray(parsed.phaseDocs) && parsed.phaseDocs.length ? parsed.phaseDocs : cloneDefaults().phaseDocs,
+        team: Array.isArray(parsed.team) && parsed.team.length ? parsed.team : cloneDefaults().team
+      };
     }
 
-    async function loadFromCloud() {
+    function loadState() {
       try {
-        setSyncStatus("sync", "Chargement Cloud...");
-        const res = await fetch("/api/state", { cache: "no-store" });
-        if (!res.ok) throw new Error("API unavailable");
-        const data = await res.json();
-        cloudAvailable = true;
-        if (data && data.phases) {
-          state = data;
-          saveLocalState();
-          renderAll();
-        } else {
-          // Initialise le KV avec l'état courant si vide
-          await pushToCloud();
+        if (typeof window !== 'undefined' && window.localStorage) {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            usingLocalStorage = true;
+            return normalizeState(JSON.parse(raw));
+          }
         }
-        setSyncStatus("ok", "Cloud Sync actif");
       } catch (e) {
-        cloudAvailable = false;
-        setSyncStatus("local", "Mode local");
+        usingLocalStorage = false;
       }
-    }
 
-    async function pushToCloud() {
-      saveLocalState();
-      if (!cloudAvailable) return;
       try {
-        setSyncStatus("sync", "Enregistrement...");
-        const res = await fetch("/api/state", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(state)
-        });
-        if (!res.ok) throw new Error("Save failed");
-        setSyncStatus("ok", "Cloud Sync actif");
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          const raw = window.sessionStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            usingLocalStorage = false;
+            return normalizeState(JSON.parse(raw));
+          }
+        }
       } catch (e) {
-        setSyncStatus("local", "Erreur Sync (local)");
+        // ignore
       }
+
+      try {
+        if (typeof window !== 'undefined' && window.name && window.name.startsWith('PMO_STATE:')) {
+          const raw = window.name.slice('PMO_STATE:'.length);
+          usingLocalStorage = false;
+          return normalizeState(JSON.parse(raw));
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      return memoryFallback ? JSON.parse(JSON.stringify(memoryFallback)) : cloneDefaults();
     }
 
-    function saveState() {
-      pushToCloud();
-    }
-
-    function isReadOnly() {
-      return !currentUser || currentUser.role !== "admin";
-    }
+    let state = loadState();
 
     function escapeHTML(str) {
-      return String(str || "").replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function nextRAG(val) {
+      const order = ['G', 'A', 'R'];
+      return order[(order.indexOf(val) + 1) % order.length];
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '';
+      const parts = iso.split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
     }
 
     function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.remove("opacity-0");
-      setTimeout(() => t.classList.add("opacity-0"), 2200);
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(saveBadgeTimer);
+      saveBadgeTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    // AUTH
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const u = document.getElementById("loginUser").value.trim().toLowerCase();
-      const p = document.getElementById("loginPass").value;
-      const found = USERS.find(x => x.user.toLowerCase() === u && x.pass === p);
-      if (!found) {
-        document.getElementById("loginError").classList.remove("hidden");
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tab}`);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('nav-tab-active', isActive);
+      });
+    }
+
+    function updateNavBadges() {
+      const setBadge = (id, count) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = count;
+      };
+      setBadge('badge-meetings', (state.meetings || []).length);
+      setBadge('badge-pvs', (state.pvs || []).length);
+      setBadge('badge-vigilance', (state.vigilance || []).filter(v => v.status !== 'Résolu').length);
+      setBadge('badge-notes', (state.notes || []).length);
+      setBadge('badge-team', (state.team || []).length);
+      const totalFiles = (state.files || []).length + (state.phaseDocs || []).reduce((s, d) => s + (d.files || []).length, 0);
+      setBadge('badge-docs', totalFiles);
+    }
+
+    function saveState() {
+      const serialized = JSON.stringify(state);
+      memoryFallback = JSON.parse(serialized);
+      let savedOk = false;
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(STORAGE_KEY, serialized);
+          usingLocalStorage = true;
+          savedOk = true;
+        }
+      } catch (e) {
+        usingLocalStorage = false;
+      }
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          window.sessionStorage.setItem(STORAGE_KEY, serialized);
+          savedOk = true;
+        }
+      } catch (e) {
+        // ignore
+      }
+      try {
+        if (typeof window !== 'undefined') {
+          window.name = 'PMO_STATE:' + serialized;
+          savedOk = true;
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      // Real-time Cloud Sync push to Cloudflare KV
+      if (typeof window.__pmoCloudPush === 'function' && !window.__pmoApplyingRemote) {
+        window.__pmoCloudPush(state);
+      }
+
+      const ind = document.getElementById('save-indicator');
+      if (ind) {
+        if (savedOk) {
+          ind.textContent = usingLocalStorage ? 'Enregistré' : 'Enregistré (session)';
+          ind.className = 'inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium opacity-100 transition-opacity duration-300';
+        } else {
+          ind.textContent = 'Non sauvegardé';
+          ind.className = 'inline-block text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 font-medium opacity-100 transition-opacity duration-300';
+        }
+        clearTimeout(saveBadgeTimer);
+        saveBadgeTimer = setTimeout(() => { ind.style.opacity = '0'; }, 2000);
+        ind.style.opacity = '1';
+      }
+    }
+
+    function isReadOnly() {
+      return isPresentation || !currentUser || currentUser.role !== 'admin';
+    }
+
+    function applyAuthUI() {
+      const overlay = document.getElementById('loginOverlay');
+      const root = document.getElementById('dashboardRoot');
+      const badgeWrap = document.getElementById('userBadgeWrap');
+      const badge = document.getElementById('userBadge');
+
+      if (!currentUser) {
+        if (overlay) overlay.classList.remove('hidden');
+        if (badgeWrap) { badgeWrap.classList.add('hidden'); badgeWrap.classList.remove('flex'); }
         return;
       }
-      currentUser = found;
-      document.getElementById("loginError").classList.add("hidden");
-      document.getElementById("loginOverlay").classList.add("hidden");
-      document.getElementById("dashboardRoot").classList.remove("hidden");
-      document.body.classList.toggle("readonly", found.role !== "admin");
-      document.getElementById("userBadge").textContent = `${found.name} • ${found.role === "admin" ? "Admin" : "Lecture seule"}`;
-      renderAll();
-      loadFromCloud();
-    });
+
+      if (overlay) overlay.classList.add('hidden');
+      if (root) root.classList.toggle('readonly-mode', currentUser.role !== 'admin');
+      if (badgeWrap) { badgeWrap.classList.remove('hidden'); badgeWrap.classList.add('flex'); }
+      if (badge) {
+        badge.textContent = `${currentUser.name} • ${currentUser.label}`;
+        badge.className = currentUser.role === 'admin'
+          ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200'
+          : 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200';
+      }
+    }
+
+    function loadAuth() {
+      try {
+        const raw = window.localStorage.getItem(AUTH_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.username && USERS[parsed.username]) {
+            currentUser = { username: parsed.username, ...USERS[parsed.username] };
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+      applyAuthUI();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = (document.getElementById('loginUser').value || '').trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value || '';
+      const errEl = document.getElementById('loginError');
+
+      if (USERS[user] && USERS[user].pass === pass) {
+        currentUser = { username: user, ...USERS[user] };
+        try {
+          window.localStorage.setItem(AUTH_KEY, JSON.stringify({ username: user }));
+        } catch (err) {
+          // ignore
+        }
+        if (errEl) errEl.classList.add('hidden');
+        applyAuthUI();
+        showToast(`Bienvenue ${currentUser.name} (${currentUser.label})`);
+      } else {
+        if (errEl) errEl.classList.remove('hidden');
+      }
+    }
 
     function logout() {
       currentUser = null;
-      document.getElementById("dashboardRoot").classList.add("hidden");
-      document.getElementById("loginOverlay").classList.remove("hidden");
-      document.getElementById("loginPass").value = "";
+      try {
+        window.localStorage.removeItem(AUTH_KEY);
+      } catch (err) {
+        // ignore
+      }
+      const userEl = document.getElementById('loginUser');
+      const passEl = document.getElementById('loginPass');
+      if (userEl) userEl.value = '';
+      if (passEl) passEl.value = '';
+      applyAuthUI();
+      showToast('Déconnecté');
     }
 
-    // TABS
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => {
-          b.classList.remove("border-[#14536e]", "text-[#14536e]", "font-semibold");
-          b.classList.add("text-slate-600", "border-transparent");
-        });
-        btn.classList.add("border-[#14536e]", "text-[#14536e]", "font-semibold");
-        btn.classList.remove("text-slate-600", "border-transparent");
-        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-        document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
-      });
-    });
-
-    // RENDER FUNCTIONS
-    function renderRAG() {
-      const box = document.getElementById("ragBar");
-      box.innerHTML = state.rag.map((r, i) => `
-        <div onclick="toggleRAG(${i})" class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex items-center justify-between ${isReadOnly() ? '' : 'cursor-pointer hover:border-[#14536e]'}">
-          <span class="text-xs font-semibold text-slate-700">${escapeHTML(r.label)}</span>
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase rag-${r.status}">${r.status}</span>
-        </div>
-      `).join("");
-    }
-    function toggleRAG(i) {
+    function updateMeta(key, value) {
       if (isReadOnly()) return;
-      const order = ["vert", "orange", "rouge"];
-      state.rag[i].status = order[(order.indexOf(state.rag[i].status) + 1) % 3];
-      saveState(); renderRAG();
+      state.meta[key] = value.trim();
+      saveState();
+      renderAll();
     }
 
-    function renderGantt() {
-      const head = document.getElementById("ganttHead");
-      const daysLabel = ["Lun","Mar","Mer","Jeu","Ven"];
-      let weekRow = `<tr>
-        <th rowspan="2" class="corp-header p-2.5 text-left min-w-[230px]">Phases / Jalons du Projet</th>
-        <th rowspan="2" class="corp-header p-2 text-center w-16">Début</th>
-        <th rowspan="2" class="corp-header p-2 text-center w-16">Durée (j)</th>
-        <th rowspan="2" class="corp-header p-2 text-center w-16">Fin</th>`;
-      for (let w = 1; w <= 6; w++) {
-        weekRow += `<th colspan="5" class="corp-header p-1.5 text-center">Semaine ${w}</th>`;
-      }
-      weekRow += `</tr>`;
-
-      let dayRow = `<tr class="bg-slate-50 text-slate-600">`;
-      for (let d = 1; d <= 30; d++) {
-        const cls = d === TODAY_DAY ? "today-col font-bold" : "";
-        dayRow += `<th class="p-1 text-center w-9 text-[10px] ${cls}">${daysLabel[(d-1)%5]}<br><span>J${d}</span></th>`;
-      }
-      dayRow += `</tr>`;
-      head.innerHTML = weekRow + dayRow;
-
-      let activeTitle = "Aucune phase active";
-      const body = document.getElementById("ganttBody");
-      body.innerHTML = state.phases.map((p, idx) => {
-        const dur = Math.max(1, p.endDay - p.startDay + 1);
-        let barCls = "bar-orange";
-        let rowCls = "";
-        if (p.endDay < TODAY_DAY) {
-          barCls = "bar-green";
-        } else if (p.startDay <= TODAY_DAY && p.endDay >= TODAY_DAY) {
-          barCls = "bar-blue";
-          rowCls = "row-active";
-          activeTitle = `${p.name} — en cours (J${TODAY_DAY}/30)`;
-        }
-        let cells = "";
-        for (let d = 1; d <= 30; d++) {
-          if (d === p.startDay) {
-            cells += `<td colspan="${dur}" class="p-0.5"><div onclick="openEditModal(${idx})" class="gantt-bar ${barCls}"><span>${escapeHTML(p.code)}</span><span>▸</span></div></td>`;
-            d += dur - 1;
-          } else {
-            cells += `<td class="${d === TODAY_DAY ? 'bg-amber-50/60' : ''}"></td>`;
-          }
-        }
-        return `<tr class="${rowCls}">
-          <td onclick="openEditModal(${idx})" class="p-2 font-medium text-slate-800 ${isReadOnly() ? '' : 'cursor-pointer hover:text-[#14536e]'}">${escapeHTML(p.name)}</td>
-          <td class="p-2 text-center text-slate-600">${escapeHTML(p.debut)}</td>
-          <td class="p-2 text-center font-bold">${dur}</td>
-          <td class="p-2 text-center text-slate-600">${escapeHTML(p.fin)}</td>
-          ${cells}
-        </tr>`;
-      }).join("");
-      document.getElementById("statutActuelText").textContent = activeTitle;
-    }
-
-    function openEditModal(idx) {
+    function cyclePriority() {
       if (isReadOnly()) return;
-      const p = state.phases[idx];
-      document.getElementById("editIdx").value = idx;
-      document.getElementById("editModalTitle").textContent = `Modifier ${p.code}`;
-      document.getElementById("editName").value = p.name;
-      document.getElementById("editDebut").value = p.debut;
-      document.getElementById("editFin").value = p.fin;
-      document.getElementById("editStartDay").value = p.startDay;
-      document.getElementById("editEndDay").value = p.endDay;
-      document.getElementById("editDuration").value = Math.max(1, p.endDay - p.startDay + 1);
-      document.getElementById("editModal").classList.remove("hidden");
-      document.getElementById("editModal").classList.add("flex");
-    }
-    function closeEditModal() {
-      document.getElementById("editModal").classList.add("hidden");
-      document.getElementById("editModal").classList.remove("flex");
-    }
-    function syncFromStartDay() {
-      let s = Math.max(1, Math.min(30, parseInt(document.getElementById("editStartDay").value) || 1));
-      let dur = Math.max(1, parseInt(document.getElementById("editDuration").value) || 1);
-      let e = Math.min(30, s + dur - 1);
-      document.getElementById("editEndDay").value = e;
-      document.getElementById("editDebut").value = fmtDDMM(GANTT_DATES[s - 1]);
-      document.getElementById("editFin").value = fmtDDMM(GANTT_DATES[e - 1]);
-    }
-    function syncFromDuration() {
-      syncFromStartDay();
-    }
-    function syncFromEndDay() {
-      let s = Math.max(1, Math.min(30, parseInt(document.getElementById("editStartDay").value) || 1));
-      let e = Math.max(s, Math.min(30, parseInt(document.getElementById("editEndDay").value) || s));
-      document.getElementById("editDuration").value = e - s + 1;
-      document.getElementById("editFin").value = fmtDDMM(GANTT_DATES[e - 1]);
-    }
-    function syncFromDebutStr() {
-      const val = document.getElementById("editDebut").value.trim();
-      const idx = GANTT_DATES.findIndex(d => fmtDDMM(d) === val);
-      if (idx !== -1) {
-        document.getElementById("editStartDay").value = idx + 1;
-        syncFromStartDay();
-      }
-    }
-    function savePhaseEdit() {
-      const idx = parseInt(document.getElementById("editIdx").value);
-      const p = state.phases[idx];
-      p.name = document.getElementById("editName").value.trim() || p.name;
-      p.startDay = Math.max(1, Math.min(30, parseInt(document.getElementById("editStartDay").value) || 1));
-      p.endDay = Math.max(p.startDay, Math.min(30, parseInt(document.getElementById("editEndDay").value) || p.startDay));
-      p.debut = fmtDDMM(GANTT_DATES[p.startDay - 1]);
-      p.fin = fmtDDMM(GANTT_DATES[p.endDay - 1]);
-      closeEditModal();
-      saveState(); renderGantt(); renderDocs(); showToast("Phase mise à jour");
+      const list = ['Élevée', 'Moyenne', 'Faible'];
+      state.meta.priorite = list[(list.indexOf(state.meta.priorite) + 1) % list.length];
+      saveState();
+      renderAll();
     }
 
-    function renderPMO() {
-      const done = state.pmo.filter(x => x.done).length;
-      document.getElementById("pmoCount").textContent = `${done}/${state.pmo.length}`;
-      document.getElementById("pmoList").innerHTML = state.pmo.map((c, i) => `
-        <label class="flex items-center gap-2 text-xs p-2 rounded-lg border border-slate-100 hover:bg-slate-50">
-          <input type="checkbox" ${c.done ? "checked" : ""} ${isReadOnly() ? "disabled" : ""} onchange="togglePMO(${i})" class="rounded text-[#14536e]" />
-          <span class="${c.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHTML(c.label)}</span>
-        </label>
-      `).join("");
-    }
-    function togglePMO(i) { if (isReadOnly()) return; state.pmo[i].done = !state.pmo[i].done; saveState(); renderPMO(); }
-
-    function renderNotes() {
-      const html = state.notes.map((n, i) => `
-        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-          <span>${escapeHTML(n)}</span>
-          <button onclick="deleteNote(${i})" class="admin-only text-slate-400 hover:text-red-600">&times;</button>
-        </div>
-      `).join("");
-      document.getElementById("quickNotesList").innerHTML = html;
-      document.getElementById("notesWorkspaceList").innerHTML = html;
-    }
-    function addQuickNote() {
-      const v = document.getElementById("quickNoteInput").value.trim();
-      if (!v) return;
-      state.notes.unshift(v); document.getElementById("quickNoteInput").value = "";
-      saveState(); renderNotes(); updateBadges();
-    }
-    function addWorkspaceNote() {
-      const v = document.getElementById("noteWorkspaceInput").value.trim();
-      if (!v) return;
-      state.notes.unshift(v); document.getElementById("noteWorkspaceInput").value = "";
-      saveState(); renderNotes(); updateBadges();
-    }
-    function deleteNote(i) { if (isReadOnly()) return; state.notes.splice(i, 1); saveState(); renderNotes(); updateBadges(); }
-
-    function renderMeetings() {
-      document.getElementById("meetingsBody").innerHTML = state.meetings.map((m, i) => `
-        <tr>
-          <td class="p-3 font-medium">${escapeHTML(m.title)}</td>
-          <td class="p-3 text-slate-600">${escapeHTML(m.date)}</td>
-          <td class="p-3 text-slate-600">${escapeHTML(m.participants)}</td>
-          <td class="p-3 admin-only"><button onclick="state.meetings.splice(${i},1);saveState();renderMeetings();updateBadges();" class="text-red-600 hover:underline">Suppr.</button></td>
-        </tr>
-      `).join("");
-    }
-    function addMeeting() {
-      const title = document.getElementById("meetTitle").value.trim();
-      if (!title) return;
-      state.meetings.unshift({ title, date: document.getElementById("meetDate").value.trim() || "-", participants: document.getElementById("meetParticipants").value.trim() || "-" });
-      document.getElementById("meetTitle").value = ""; document.getElementById("meetDate").value = ""; document.getElementById("meetParticipants").value = "";
-      saveState(); renderMeetings(); updateBadges();
+    function toggleRAG(idx) {
+      if (isReadOnly()) return;
+      state.rag[idx].value = nextRAG(state.rag[idx].value);
+      saveState();
+      renderAll();
     }
 
-    function renderPVs() {
-      document.getElementById("pvList").innerHTML = state.pvs.map((p, i) => `
-        <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 flex justify-between gap-2 text-xs">
-          <div><div class="font-bold text-slate-800">${escapeHTML(p.title)}</div><div class="text-slate-600 mt-0.5">${escapeHTML(p.summary)}</div></div>
-          <button onclick="state.pvs.splice(${i},1);saveState();renderPVs();updateBadges();" class="admin-only text-slate-400 hover:text-red-600">&times;</button>
-        </div>
-      `).join("");
-    }
-    function addPV() {
-      const title = document.getElementById("pvTitle").value.trim();
-      if (!title) return;
-      state.pvs.unshift({ title, summary: document.getElementById("pvSummary").value.trim() || "-" });
-      document.getElementById("pvTitle").value = ""; document.getElementById("pvSummary").value = "";
-      saveState(); renderPVs(); updateBadges();
+    function togglePMO(idx) {
+      if (isReadOnly()) return;
+      state.pmo[idx].value = nextRAG(state.pmo[idx].value);
+      saveState();
+      renderAll();
     }
 
-    function renderVigilance() {
-      document.getElementById("vigilanceBody").innerHTML = state.vigilance.map((v, i) => `
-        <tr>
-          <td class="p-3">${escapeHTML(v.item)}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${v.level==='Haute'?'bg-red-100 text-red-700':v.level==='Moyenne'?'bg-amber-100 text-amber-700':'bg-slate-100 text-slate-700'}">${escapeHTML(v.level)}</span></td>
-          <td class="p-3 admin-only"><button onclick="state.vigilance.splice(${i},1);saveState();renderVigilance();updateBadges();" class="text-red-600 hover:underline">Suppr.</button></td>
-        </tr>
-      `).join("");
-    }
-    function addVigilance() {
-      const item = document.getElementById("vigItem").value.trim();
-      if (!item) return;
-      state.vigilance.unshift({ item, level: document.getElementById("vigLevel").value });
-      document.getElementById("vigItem").value = "";
-      saveState(); renderVigilance(); updateBadges();
+    function togglePresentation() {
+      isPresentation = !isPresentation;
+      document.getElementById('dashboardRoot').classList.toggle('presentation-mode', isPresentation);
+      const btn = document.getElementById('btnPresentation');
+      btn.textContent = isPresentation ? 'Quitter Présentation' : 'Mode Présentation';
+      btn.classList.toggle('bg-amber-100', isPresentation);
+      btn.classList.toggle('border-amber-400', isPresentation);
+      btn.classList.toggle('text-amber-900', isPresentation);
     }
 
-    function renderDocs() {
-      document.getElementById("phaseDocList").innerHTML = state.phases.map(p => `
-        <div class="p-2.5 rounded-lg border border-slate-200 flex justify-between">
-          <span class="font-semibold text-slate-800">${escapeHTML(p.name)}</span>
-          <span class="text-slate-500">${escapeHTML(p.debut)} → ${escapeHTML(p.fin)}</span>
-        </div>
-      `).join("");
+    // Phase Modal
+    function openPhaseModal(id) {
+      if (isReadOnly()) return;
+      const p = state.phases.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('editPhaseId').value = p.id;
+      document.getElementById('modalTitle').textContent = `Modifier ${p.code}`;
+      document.getElementById('editName').value = p.name;
+      document.getElementById('editDebutStr').value = p.debutStr;
+      document.getElementById('editDuree').value = p.duree;
+      document.getElementById('editFinStr').value = p.finStr;
+      document.getElementById('editStartDay').value = p.startDay;
+      document.getElementById('editEndDay').value = p.endDay;
+      document.getElementById('editStatus').value = p.status;
+      document.getElementById('editColor').value = p.color;
+
+      const m = document.getElementById('phaseModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
-    function renderTeam() {
-      document.getElementById("teamSummary").textContent = `${state.team.length} Membre(s)`;
-      document.getElementById("teamList").innerHTML = state.team.map((m, i) => {
-        const avatar = m.photo
-          ? `<img src="${m.photo}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-12 h-12 rounded-full object-cover border border-slate-200" /><div style="display:none" class="w-12 h-12 rounded-full bg-[#14536e] text-white font-bold flex items-center justify-center text-sm">${escapeHTML(m.initials || m.name.slice(0,2).toUpperCase())}</div>`
-          : `<div class="w-12 h-12 rounded-full bg-[#14536e] text-white font-bold flex items-center justify-center text-sm shrink-0">${escapeHTML(m.initials || m.name.slice(0,2).toUpperCase())}</div>`;
-        return `<div class="border border-slate-200 rounded-xl p-4 bg-white flex flex-col gap-3 shadow-sm relative">
-          <button onclick="state.team.splice(${i},1);saveState();renderTeam();updateBadges();" class="admin-only absolute top-2 right-3 text-slate-400 hover:text-red-600">&times;</button>
-          <div class="flex items-center gap-3">
-            ${avatar}
-            <div>
-              <div class="font-bold text-slate-800 text-sm">${escapeHTML(m.name)}</div>
-              <div class="text-xs text-[#14536e] font-medium">${escapeHTML(m.role)}</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${m.status==='Disponible'?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-700'}">${escapeHTML(m.status)}</span>
-            <label class="admin-only px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-300 bg-slate-50 cursor-pointer hover:bg-slate-100">
-              + Photo
-              <input type="file" accept="image/*" class="hidden" onchange="uploadTeamPhoto(event, ${i})" />
-            </label>
-          </div>
-          <div class="text-xs text-slate-600 border-t border-slate-100 pt-2"><strong>Périmètre :</strong> ${escapeHTML(m.scope)}</div>
-        </div>`;
-      }).join("");
-    }
-    function uploadTeamPhoto(e, i) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => { state.team[i].photo = ev.target.result; saveState(); renderTeam(); showToast("Photo enregistrée"); };
-      reader.readAsDataURL(file);
-    }
-    function addTeamMember() {
-      const name = document.getElementById("tmName").value.trim();
-      if (!name) return;
-      state.team.push({
-        name,
-        role: document.getElementById("tmRole").value.trim() || "Membre",
-        status: document.getElementById("tmStatus").value,
-        scope: document.getElementById("tmScope").value.trim() || "-",
-        initials: name.split(" ").map(w => w[0]).join("").slice(0,2).toUpperCase(),
-        photo: ""
-      });
-      document.getElementById("tmName").value = ""; document.getElementById("tmRole").value = ""; document.getElementById("tmScope").value = "";
-      saveState(); renderTeam(); updateBadges();
+    function closeModal() {
+      const m = document.getElementById('phaseModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
-    function updateBadges() {
-      document.getElementById("badgeMeetings").textContent = state.meetings.length;
-      document.getElementById("badgePVs").textContent = state.pvs.length;
-      document.getElementById("badgeVigilance").textContent = state.vigilance.length;
-      document.getElementById("badgeNotes").textContent = state.notes.length;
-      document.getElementById("badgeTeam").textContent = state.team.length;
+    function syncColorWithStatus() {
+      const status = document.getElementById('editStatus').value;
+      const color = document.getElementById('editColor');
+      if (status === 'Terminé') color.value = 'bar-green';
+      else if (status === 'En cours') color.value = 'bar-blue';
+      else color.value = 'bar-orange';
     }
 
-    function renderAll() {
-      renderRAG(); renderGantt(); renderPMO(); renderNotes(); renderMeetings(); renderPVs(); renderVigilance(); renderDocs(); renderTeam(); updateBadges();
+    function savePhase(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('editPhaseId').value);
+      const p = state.phases.find(x => x.id === id);
+      if (!p) return;
+
+      const startDay = Math.max(1, Math.min(30, Number(document.getElementById('editStartDay').value)));
+      const endDay = Math.max(startDay, Math.min(30, Number(document.getElementById('editEndDay').value)));
+
+      p.name = document.getElementById('editName').value.trim();
+      p.debutStr = document.getElementById('editDebutStr').value.trim();
+      let d0 = Math.max(1, Number(document.getElementById('editDuree').value)); if (d0 === p.duree && endDay !== p.endDay) d0 = endDay - startDay + 1; p.duree = Math.min(d0, 31 - startDay);
+      p.finStr = document.getElementById('editFinStr').value.trim();
+      p.startDay = startDay;
+      p.endDay = startDay + p.duree - 1;
+      p.status = document.getElementById('editStatus').value;
+      p.color = document.getElementById('editColor').value;
+
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`${p.code} mise à jour`);
     }
 
-    // EXPORT / IMPORT / RESET
+    // Export / Import / Reset
     function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "pmo-tman-backup.json";
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pmo_nutanix_proxmox_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Export JSON téléchargé');
     }
+
     function importJSON(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = ev => {
         try {
-          state = JSON.parse(ev.target.result);
-          saveState(); renderAll(); showToast("Données importées !");
-        } catch { showToast("Fichier JSON invalide"); }
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !parsed.phases || !parsed.rag) throw new Error('Format invalide');
+          state = normalizeState(parsed);
+          saveState();
+          renderAll();
+          showToast('Données importées avec succès');
+        } catch (err) {
+          showToast('Erreur : fichier JSON invalide');
+        }
       };
       reader.readAsText(file);
-    }
-    function openResetModal() { document.getElementById("resetModal").classList.remove("hidden"); document.getElementById("resetModal").classList.add("flex"); }
-    function closeResetModal() { document.getElementById("resetModal").classList.add("hidden"); document.getElementById("resetModal").classList.remove("flex"); }
-    function confirmReset() {
-      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-      closeResetModal(); saveState(); renderAll(); showToast("Portail réinitialisé");
+      e.target.value = '';
     }
 
-    // Auto-rafraîchissement toutes les 15s pour les autres PC connectés
-    setInterval(() => {
-      if (currentUser && cloudAvailable && document.getElementById("editModal").classList.contains("hidden")) {
-        loadFromCloud();
+    function openResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      state = cloneDefaults();
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Données réinitialisées');
+    }
+
+    // Meetings CRUD
+    function addMeeting(e) {
+      e.preventDefault();
+      state.meetings.push({
+        id: Date.now(),
+        title: document.getElementById('mtgTitle').value.trim(),
+        type: document.getElementById('mtgType').value,
+        date: document.getElementById('mtgDate').value,
+        time: document.getElementById('mtgTime').value.trim(),
+        location: document.getElementById('mtgLocation').value.trim() || 'Teams',
+        participants: document.getElementById('mtgParticipants').value.trim(),
+        agenda: document.getElementById('mtgAgenda').value.trim(),
+        status: 'Planifiée'
+      });
+      state.meetings.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      e.target.reset();
+      saveState();
+      renderAll();
+      showToast('Réunion planifiée');
+    }
+
+    function cycleMeetingStatus(id) {
+      if (isReadOnly()) return;
+      const item = state.meetings.find(m => m.id === id);
+      if (!item) return;
+      const order = ['Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
+      item.status = order[(order.indexOf(item.status) + 1) % order.length];
+      saveState();
+      renderAll();
+    }
+
+    function deleteMeeting(id) {
+      state.meetings = state.meetings.filter(m => m.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function setMeetingFilter(status) {
+      activeMeetingFilter = status;
+      renderMeetings();
+    }
+
+    function exportMeetingToPV(id) {
+      const m = state.meetings.find(x => x.id === id);
+      if (!m) return;
+      switchTab('pvs');
+      const form = document.getElementById('pvForm');
+      form.classList.remove('hidden');
+      document.getElementById('pvDate').value = m.date || new Date().toISOString().split('T')[0];
+      document.getElementById('pvTitle').value = `${m.title} (${m.type})`;
+      document.getElementById('pvParticipants').value = m.participants || '';
+      document.getElementById('pvDecisions').value = m.agenda ? `Point abordé : ${m.agenda}\n` : '';
+      document.getElementById('pvActions').value = '';
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('Brouillon PV pré-rempli depuis la réunion');
+    }
+
+    // PV CRUD
+    function togglePVForm() {
+      const form = document.getElementById('pvForm');
+      form.classList.toggle('hidden');
+      if (!form.classList.contains('hidden') && !document.getElementById('pvDate').value) {
+        document.getElementById('pvDate').value = new Date().toISOString().split('T')[0];
       }
-    }, 15000);
+    }
+
+    function addPV(e) {
+      e.preventDefault();
+      const toLines = str => str.split('\n').map(s => s.trim()).filter(Boolean);
+      state.pvs.unshift({
+        id: Date.now(),
+        date: document.getElementById('pvDate').value,
+        title: document.getElementById('pvTitle').value.trim(),
+        participants: document.getElementById('pvParticipants').value.trim(),
+        decisions: toLines(document.getElementById('pvDecisions').value),
+        actions: toLines(document.getElementById('pvActions').value)
+      });
+      e.target.reset();
+      togglePVForm();
+      saveState();
+      renderAll();
+      showToast('PV de réunion enregistré');
+    }
+
+    function deletePV(id) {
+      state.pvs = state.pvs.filter(p => p.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Vigilance CRUD
+    function addVigilance(e) {
+      e.preventDefault();
+      state.vigilance.unshift({
+        id: Date.now(),
+        title: document.getElementById('vigTitle').value.trim(),
+        category: document.getElementById('vigCat').value,
+        severity: document.getElementById('vigSeverity').value,
+        status: 'Ouvert',
+        owner: document.getElementById('vigOwner').value.trim() || 'Non assigné',
+        mitigation: document.getElementById('vigMitigation').value.trim()
+      });
+      e.target.reset();
+      saveState();
+      renderAll();
+      showToast('Point de vigilance ajouté');
+    }
+
+    function cycleVigStatus(id) {
+      if (isReadOnly()) return;
+      const item = state.vigilance.find(v => v.id === id);
+      if (!item) return;
+      const order = ['Ouvert', 'En cours', 'Résolu'];
+      item.status = order[(order.indexOf(item.status) + 1) % order.length];
+      saveState();
+      renderAll();
+    }
+
+    function deleteVigilance(id) {
+      state.vigilance = state.vigilance.filter(v => v.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Notes CRUD
+    function formatNowFR() {
+      const now = new Date();
+      return now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addNote(e) {
+      e.preventDefault();
+      const textEl = document.getElementById('noteText');
+      const tag = document.getElementById('noteTag').value;
+      const text = textEl.value.trim();
+      if (!text) return;
+      state.notes.unshift({
+        id: Date.now(),
+        title: `Note ${tag}`,
+        tag,
+        phase: '',
+        pinned: false,
+        text,
+        date: formatNowFR()
+      });
+      textEl.value = '';
+      saveState();
+      renderAll();
+      showToast('Note ajoutée');
+    }
+
+    function addQuickDashboardNote(e) {
+      e.preventDefault();
+      const textEl = document.getElementById('quickNoteText');
+      const tag = document.getElementById('quickNoteTag').value;
+      const phase = document.getElementById('quickNotePhase').value;
+      const text = textEl.value.trim();
+      if (!text) return;
+      state.notes.unshift({
+        id: Date.now(),
+        title: phase ? `Rappel ${phase}` : `Note ${tag}`,
+        tag,
+        phase,
+        pinned: false,
+        text,
+        date: formatNowFR()
+      });
+      textEl.value = '';
+      saveState();
+      renderAll();
+      showToast('Note rapide ajoutée');
+    }
+
+    function addWorkspaceNote(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('wsNoteTitle');
+      const textEl = document.getElementById('wsNoteText');
+      const tag = document.getElementById('wsNoteTag').value;
+      const phase = document.getElementById('wsNotePhase').value;
+      const pinned = document.getElementById('wsNotePinned').checked;
+      state.notes.unshift({
+        id: Date.now(),
+        title: titleEl.value.trim(),
+        tag,
+        phase,
+        pinned,
+        text: textEl.value.trim(),
+        date: formatNowFR()
+      });
+      titleEl.value = '';
+      textEl.value = '';
+      document.getElementById('wsNotePinned').checked = false;
+      saveState();
+      renderAll();
+      showToast('Note ajoutée à l’espace Notes');
+    }
+
+    function toggleNotePin(id) {
+      const n = state.notes.find(x => x.id === id);
+      if (!n) return;
+      n.pinned = !n.pinned;
+      saveState();
+      renderAll();
+      showToast(n.pinned ? 'Note épinglée en haut' : 'Note désépinglée');
+    }
+
+    function updateNoteField(id, field, value) {
+      const n = state.notes.find(x => x.id === id);
+      if (!n) return;
+      n[field] = value.trim();
+      saveState();
+    }
+
+    function deleteNote(id) {
+      state.notes = state.notes.filter(n => n.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function setNoteFilter(tag) {
+      activeNoteFilter = tag;
+      renderNotes();
+    }
+
+    function setWsNoteTag(tag) {
+      activeWsNoteTag = tag;
+      renderNotesWorkspace();
+    }
+
+    function setWsNotePhase(phase) {
+      activeWsNotePhase = phase;
+      renderNotesWorkspace();
+    }
+
+    // File Upload / Attachments
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' o';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' Ko';
+      return (bytes / 1048576).toFixed(1) + ' Mo';
+    }
+
+    function handleFiles(fileList) {
+      Array.from(fileList).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.files.unshift({
+            id: Date.now() + Math.random(),
+            name: file.name,
+            size: formatBytes(file.size),
+            date: new Date().toLocaleDateString('fr-FR'),
+            dataUrl: ev.target.result
+          });
+          saveState();
+          renderAll();
+          showToast(`Fichier « ${file.name} » importé`);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function deleteFile(id) {
+      state.files = state.files.filter(f => f.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Documentation par Phase CRUD
+    function setPhaseDocFilter(code) {
+      activePhaseDocFilter = code;
+      renderPhaseDocs();
+    }
+
+    function updatePhaseDocField(phaseId, field, value) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd[field] = value.trim();
+      saveState();
+    }
+
+    function togglePhaseCheck(phaseId, checkId) {
+      if (isReadOnly()) return;
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      const item = pd.checklist.find(c => c.id === checkId);
+      if (!item) return;
+      item.done = !item.done;
+      saveState();
+      renderPhaseDocs();
+    }
+
+    function addPhaseCheck(e, phaseId) {
+      e.preventDefault();
+      const input = document.getElementById(`phase-check-input-${phaseId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd.checklist.push({ id: Date.now(), text, done: false });
+      input.value = '';
+      saveState();
+      renderPhaseDocs();
+      showToast(`Tâche ajoutée à ${pd.code}`);
+    }
+
+    function deletePhaseCheck(phaseId, checkId) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd.checklist = pd.checklist.filter(c => c.id !== checkId);
+      saveState();
+      renderPhaseDocs();
+    }
+
+    function handlePhaseFiles(fileList, phaseId) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      Array.from(fileList).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          pd.files.unshift({
+            id: Date.now() + Math.random(),
+            name: file.name,
+            size: formatBytes(file.size),
+            date: new Date().toLocaleDateString('fr-FR'),
+            dataUrl: ev.target.result
+          });
+          saveState();
+          renderPhaseDocs();
+          updateNavBadges();
+          showToast(`Fichier « ${file.name} » ajouté à ${pd.code}`);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function deletePhaseFile(phaseId, fileId) {
+      const pd = state.phaseDocs.find(p => p.id === phaseId);
+      if (!pd) return;
+      pd.files = pd.files.filter(f => f.id !== fileId);
+      saveState();
+      renderPhaseDocs();
+      updateNavBadges();
+    }
+
+    // Team CRUD
+    function addTeamMember(e) {
+      e.preventDefault();
+      if (!state.team) state.team = [];
+      state.team.push({
+        id: Date.now(),
+        name: document.getElementById('tmName').value.trim(),
+        role: document.getElementById('tmRole').value.trim(),
+        status: document.getElementById('tmStatus').value,
+        scope: document.getElementById('tmScope').value.trim()
+      });
+      e.target.reset();
+      saveState();
+      renderAll();
+      showToast('Membre ajouté à l’équipe');
+    }
+
+    function cycleTeamStatus(id) {
+      if (isReadOnly()) return;
+      const m = (state.team || []).find(x => x.id === id);
+      if (!m) return;
+      const order = ['Disponible', 'Occupé', 'Absent'];
+      m.status = order[(order.indexOf(m.status) + 1) % order.length];
+      saveState();
+      renderTeam();
+    }
+
+    function handleTeamPhotoUpload(event, id) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const m = (state.team || []).find(x => x.id === id);
+        if (!m) return;
+        m.photo = ev.target.result;
+        saveState();
+        renderTeam();
+        showToast(`Photo mise à jour pour ${m.name}`);
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function deleteTeamMember(id) {
+      state.team = (state.team || []).filter(x => x.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Render Functions
+    function renderMeta() {
+      const set = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+      };
+      set('meta-nom', state.meta.nom);
+      set('meta-directeur', state.meta.directeur);
+      set('meta-debut', state.meta.debut);
+      set('meta-fin', state.meta.fin);
+      set('meta-realise', state.meta.realise);
+      set('meta-sponsor', state.meta.sponsor);
+      set('meta-supervision', state.meta.supervision);
+      set('statutActuelText', state.meta.statutActuelText);
+
+      const prioEl = document.getElementById('meta-priorite');
+      const prioCell = document.getElementById('meta-priorite-cell');
+      if (prioEl) {
+        prioEl.innerText = state.meta.priorite;
+        const prioStyle =
+          state.meta.priorite === 'Élevée' ? 'bg-red-200 text-red-950' :
+          state.meta.priorite === 'Moyenne' ? 'bg-amber-200 text-amber-950' :
+          'bg-emerald-200 text-emerald-950';
+        if (prioCell) prioCell.className = 'p-0 border-r border-slate-300 w-[8%] ' + prioStyle.split(' ')[0];
+        prioEl.className = 'w-full h-full min-h-[42px] px-2 py-2 text-xs font-medium cursor-pointer transition hover:opacity-85 text-center ' + prioStyle;
+      }
+    }
+
+    function renderRAG() {
+      document.getElementById('ragBar').innerHTML = state.rag.map((item, i) => `
+        <button type="button" onclick="toggleRAG(${i})" title="Cliquer pour changer G / A / R"
+                class="rounded-md border border-slate-300 overflow-hidden text-center shadow-sm hover:opacity-90 transition cursor-pointer">
+          <div class="corp-header text-[10px] font-semibold py-1 px-1 truncate">${escapeHTML(item.label)}</div>
+          <div class="rag-${item.value} text-sm font-bold py-1.5">${item.value}</div>
+        </button>
+      `).join('');
+    }
+
+    function renderGantt() {
+      const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'];
+      let headerHtml = '';
+      for (let d = 1; d <= 30; d++) {
+        const isToday = d === TODAY_DAY_INDEX;
+        headerHtml += `<th class="border border-slate-300 py-1 px-0.5 text-[10px] w-[28px] ${isToday ? 'bg-amber-200 text-amber-950 font-bold ring-1 ring-inset ring-amber-400' : ''}">${days[(d - 1) % 5]}<br><span class="${isToday ? 'text-amber-900 font-bold' : 'text-slate-500 font-normal'}">J${d}</span></th>`;
+      }
+      document.getElementById('ganttDaysHeader').innerHTML = headerHtml;
+
+      let activePhaseName = null;
+      const jour = n => { const d = new Date(2026, 11, 28); d.setDate(d.getDate() + Math.floor((n - 1) / 5) * 7 + (n - 1) % 5); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); }; state.phases.forEach(p => { p.duree = Math.max(1, Math.min(Number(p.duree) || 1, 31 - p.startDay)); p.endDay = p.startDay + p.duree - 1; p.debutStr = jour(p.startDay); p.finStr = jour(p.startDay + p.duree); }); saveState(); document.getElementById('ganttBody').innerHTML = state.phases.map(p => {
+        const isDone = p.endDay < TODAY_DAY_INDEX;
+        const isCurrent = p.startDay <= TODAY_DAY_INDEX && TODAY_DAY_INDEX <= p.endDay;
+        const effectiveColor = isDone ? 'bar-green' : isCurrent ? 'bar-blue' : 'bar-orange';
+        if (isCurrent) activePhaseName = p.name;
+
+        let cells = '';
+        for (let d = 1; d <= 30; d++) {
+          if (d === p.startDay) {
+            const span = p.endDay - p.startDay + 1;
+            cells += `<td colspan="${span}" class="border border-slate-200 p-0.5">
+              <div class="${effectiveColor} gantt-bar text-white font-semibold rounded-sm px-1.5 py-1 flex items-center justify-between text-[10px] leading-none shadow-sm">
+                <span>${escapeHTML(p.code)}</span><span>&#9656;</span>
+              </div>
+            </td>`;
+            d = p.endDay;
+          } else {
+            cells += `<td class="border border-slate-200 ${d === TODAY_DAY_INDEX ? 'bg-amber-50/70' : ''}"></td>`;
+          }
+        }
+        return `
+          <tr onclick="openPhaseModal(${p.id})" class="hover:bg-blue-50/60 cursor-pointer transition">
+            <td class="border border-slate-200 px-3 py-1.5 font-medium text-slate-800 ${isCurrent ? 'bg-amber-50' : ''}">${escapeHTML(p.name)}</td>
+            <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.debutStr)}</td>
+            <td class="border border-slate-200 px-1.5 py-1.5 text-center font-semibold text-slate-800">${p.duree}</td>
+            <td class="border border-slate-200 px-1.5 py-1.5 text-center text-slate-600">${escapeHTML(p.finStr)}</td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+
+      const banner = document.getElementById('ganttCurrentBanner');
+      if (banner && activePhaseName) {
+        banner.textContent = `${activePhaseName} — en cours (J${TODAY_DAY_INDEX}/30)`;
+      }
+
+      const done = state.phases.filter(p => p.endDay < TODAY_DAY_INDEX || p.status === 'Terminé').length;
+      document.getElementById('realisationsCounter').innerText = `${done}/${state.phases.length} phases terminées`;
+    }
+
+    function renderPMO() {
+      document.getElementById('pmoList').innerHTML = state.pmo.map((item, i) => `
+        <div class="flex items-center justify-between px-3 py-1.5 hover:bg-slate-50">
+          <span class="text-slate-700 pr-2">${escapeHTML(item.label)}</span>
+          <button type="button" onclick="togglePMO(${i})" title="Cliquer pour changer G / A / R"
+                  class="rag-${item.value} w-7 h-6 rounded text-xs font-bold flex items-center justify-center shrink-0 hover:opacity-90 transition cursor-pointer">${item.value}</button>
+        </div>
+      `).join('');
+    }
+
+    function renderMeetings() {
+      const total = state.meetings.length;
+      const upcoming = state.meetings.filter(m => m.status === 'Planifiée' || m.status === 'Confirmée').length;
+      const completed = state.meetings.filter(m => m.status === 'Terminée').length;
+
+      document.getElementById('meetingStats').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${total} Total</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${upcoming} Planifiées / Confirmées</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${completed} Terminées</span>
+      `;
+
+      document.getElementById('meetingKPIs').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-slate-500 font-medium">Total des réunions</div>
+            <div class="text-xl font-bold text-[#1E4D6B] mt-0.5">${total}</div>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-slate-100 text-[#1B5E7B] flex items-center justify-center font-bold text-xs">ALL</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-slate-500 font-medium">Planifiées / Confirmées</div>
+            <div class="text-xl font-bold text-sky-700 mt-0.5">${upcoming}</div>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center font-bold text-xs">ON</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-slate-500 font-medium">Terminées</div>
+            <div class="text-xl font-bold text-emerald-700 mt-0.5">${completed}</div>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">OK</span>
+        </div>
+      `;
+
+      const filters = ['Toutes', 'Planifiée', 'Confirmée', 'Terminée', 'Reportée'];
+      document.getElementById('meetingFilters').innerHTML = filters.map(f => `
+        <button type="button" onclick="setMeetingFilter('${f}')"
+                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeMeetingFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+          ${f}
+        </button>
+      `).join('');
+
+      const filtered = activeMeetingFilter === 'Toutes'
+        ? state.meetings
+        : state.meetings.filter(m => m.status === activeMeetingFilter);
+
+      const typeColors = {
+        'Comité de Pilotage': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'Point Technique': 'bg-sky-100 text-sky-800 border-sky-200',
+        'Atelier': 'bg-purple-100 text-purple-800 border-purple-200',
+        'Suivi Migration': 'bg-amber-100 text-amber-800 border-amber-200'
+      };
+      const statusColors = {
+        Planifiée: 'bg-sky-500 text-white hover:bg-sky-600',
+        Confirmée: 'bg-blue-700 text-white hover:bg-blue-800',
+        Terminée: 'bg-emerald-600 text-white hover:bg-emerald-700',
+        Reportée: 'bg-amber-500 text-white hover:bg-amber-600'
+      };
+
+      const body = document.getElementById('meetingsBody');
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucune réunion trouvée pour ce filtre.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = filtered.map(m => `
+        <tr class="hover:bg-slate-50 transition ${m.status === 'Terminée' ? 'opacity-75' : ''}">
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <div class="font-bold text-[#1E4D6B]">${formatDisplayDate(m.date)}</div>
+            <div class="text-[10px] text-slate-500">${escapeHTML(m.time)}</div>
+          </td>
+          <td class="px-3 py-2.5">
+            <div class="font-semibold text-slate-800">${escapeHTML(m.title)}</div>
+            ${m.agenda ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHTML(m.agenda)}</div>` : ''}
+          </td>
+          <td class="px-3 py-2.5">
+            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${typeColors[m.type] || 'bg-slate-100 text-slate-700 border-slate-200'}">
+              ${escapeHTML(m.type)}
+            </span>
+          </td>
+          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(m.location)}</td>
+          <td class="px-3 py-2.5 text-slate-600 text-[11px] leading-snug">${escapeHTML(m.participants)}</td>
+          <td class="px-3 py-2.5 text-center">
+            <button type="button" onclick="cycleMeetingStatus(${m.id})" title="Cliquer pour changer le statut"
+                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[m.status] || statusColors.Planifiée}">
+              ${escapeHTML(m.status)}
+            </button>
+          </td>
+          <td class="px-3 py-2.5 text-center no-print">
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" onclick="exportMeetingToPV(${m.id})" title="Créer un brouillon de PV"
+                      class="edit-only px-2 py-1 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-slate-700 text-[10px] font-semibold transition cursor-pointer">
+                &rarr; Créer PV
+              </button>
+              <button type="button" onclick="deleteMeeting(${m.id})" title="Supprimer"
+                      class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPVs() {
+      const q = (document.getElementById('pvSearch').value || '').toLowerCase().trim();
+      const filtered = state.pvs.filter(p =>
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.participants.toLowerCase().includes(q) ||
+        p.decisions.join(' ').toLowerCase().includes(q) ||
+        p.actions.join(' ').toLowerCase().includes(q)
+      );
+
+      const list = document.getElementById('pvList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="bg-white border border-slate-200 rounded-lg p-6 text-center text-slate-400 italic">Aucun PV de réunion trouvé.</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(p => `
+        <article class="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden text-xs">
+          <div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${formatDisplayDate(p.date)}</span>
+                <h3 class="font-bold text-[#1E4D6B] text-sm">${escapeHTML(p.title)}</h3>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-1"><strong>Participants :</strong> ${escapeHTML(p.participants)}</p>
+            </div>
+            <button type="button" onclick="deletePV(${p.id})" title="Supprimer ce PV"
+                    class="edit-only px-2.5 py-1 rounded border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold cursor-pointer no-print">
+              Supprimer
+            </button>
+          </div>
+          <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Décisions clés</h4>
+              <ul class="space-y-1 list-disc list-inside text-slate-700">
+                ${p.decisions.map(d => `<li>${escapeHTML(d)}</li>`).join('')}
+              </ul>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">Plan d'actions</h4>
+              <ul class="space-y-1 list-disc list-inside text-slate-700">
+                ${p.actions.map(a => `<li>${escapeHTML(a)}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderVigilance() {
+      const openCount = state.vigilance.filter(v => v.status === 'Ouvert').length;
+      const inProgCount = state.vigilance.filter(v => v.status === 'En cours').length;
+      const resolvedCount = state.vigilance.filter(v => v.status === 'Résolu').length;
+
+      document.getElementById('vigilanceStats').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${openCount} Ouvert(s)</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${inProgCount} En cours</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${resolvedCount} Résolu(s)</span>
+      `;
+
+      const sevColors = {
+        Critique: 'bg-red-100 text-red-800 border-red-300',
+        Élevée: 'bg-orange-100 text-orange-800 border-orange-300',
+        Moyenne: 'bg-amber-100 text-amber-800 border-amber-300',
+        Faible: 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      };
+      const statusColors = {
+        Ouvert: 'bg-red-500 text-white hover:bg-red-600',
+        'En cours': 'bg-amber-500 text-white hover:bg-amber-600',
+        Résolu: 'bg-emerald-600 text-white hover:bg-emerald-700'
+      };
+
+      const body = document.getElementById('vigilanceBody');
+      if (!state.vigilance.length) {
+        body.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 italic">Aucun point de vigilance enregistré.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = state.vigilance.map(v => `
+        <tr class="hover:bg-slate-50 transition ${v.status === 'Résolu' ? 'opacity-65' : ''}">
+          <td class="px-3 py-2.5 font-semibold text-slate-800">${escapeHTML(v.title)}</td>
+          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.category)}</td>
+          <td class="px-3 py-2.5 text-center">
+            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${sevColors[v.severity] || sevColors.Moyenne}">${escapeHTML(v.severity)}</span>
+          </td>
+          <td class="px-3 py-2.5 text-center">
+            <button type="button" onclick="cycleVigStatus(${v.id})" title="Cliquer pour changer le statut"
+                    class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${statusColors[v.status] || statusColors.Ouvert}">
+              ${escapeHTML(v.status)}
+            </button>
+          </td>
+          <td class="px-3 py-2.5 text-slate-700">${escapeHTML(v.owner)}</td>
+          <td class="px-3 py-2.5 text-slate-600">${escapeHTML(v.mitigation)}</td>
+          <td class="px-2 py-2.5 text-center edit-only">
+            <button type="button" onclick="deleteVigilance(${v.id})" title="Supprimer"
+                    class="text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderNotes() {
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      document.getElementById('noteFilters').innerHTML = tags.map(t => `
+        <button type="button" onclick="setNoteFilter('${t}')"
+                class="px-2 py-0.5 rounded transition cursor-pointer ${activeNoteFilter === t ? 'bg-white text-[#1B5E7B] font-semibold' : 'bg-white/20 text-white hover:bg-white/30'}">
+          ${t}
+        </button>
+      `).join('');
+
+      const filtered = activeNoteFilter === 'Tous' ? state.notes : state.notes.filter(n => n.tag === activeNoteFilter);
+      const list = document.getElementById('notesList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="text-slate-400 italic py-4 text-center">Aucune note pour ce filtre.</div>';
+        return;
+      }
+      const badgeColors = {
+        Technique: 'bg-blue-100 text-blue-800',
+        Risque: 'bg-red-100 text-red-800',
+        Décision: 'bg-emerald-100 text-emerald-800',
+        Réunion: 'bg-amber-100 text-amber-800',
+        Idée: 'bg-purple-100 text-purple-800'
+      };
+      list.innerHTML = filtered.map(n => `
+        <div class="bg-white border border-slate-200 rounded-md p-2.5 flex items-start justify-between gap-2 shadow-sm">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${n.pinned ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Épinglée</span>' : ''}
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700'}">${escapeHTML(n.tag)}</span>
+              ${n.phase ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-[#1E4D6B]">${escapeHTML(n.phase)}</span>` : ''}
+              <span class="text-[10px] text-slate-400">${escapeHTML(n.date)}</span>
+            </div>
+            ${n.title ? `<div class="font-semibold text-slate-800 text-[11px]">${escapeHTML(n.title)}</div>` : ''}
+            <p class="text-slate-700 leading-snug">${escapeHTML(n.text)}</p>
+          </div>
+          <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
+                  class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function renderNotesWorkspace() {
+      const notes = state.notes || [];
+      const pinnedCount = notes.filter(n => n.pinned).length;
+      const techCount = notes.filter(n => n.tag === 'Technique').length;
+      const riskCount = notes.filter(n => n.tag === 'Risque').length;
+
+      const statsEl = document.getElementById('notesWorkspaceStats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${notes.length} Total</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${pinnedCount} Épinglée(s)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${techCount} Technique</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-red-500/90 text-white font-semibold">${riskCount} Risque</span>
+        `;
+      }
+
+      const tags = ['Tous', 'Technique', 'Risque', 'Décision', 'Réunion', 'Idée'];
+      document.getElementById('wsNoteTagFilters').innerHTML = tags.map(t => `
+        <button type="button" onclick="setWsNoteTag('${t}')"
+                class="px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${activeWsNoteTag === t ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+          ${t}
+        </button>
+      `).join('');
+
+      const phases = ['Toutes', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'];
+      document.getElementById('wsNotePhaseFilters').innerHTML = phases.map(p => `
+        <button type="button" onclick="setWsNotePhase('${p}')"
+                class="px-2 py-0.5 rounded border text-[10px] font-semibold transition cursor-pointer ${activeWsNotePhase === p ? 'bg-[#1E4D6B] text-white border-[#1E4D6B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+          ${p}
+        </button>
+      `).join('');
+
+      const q = (document.getElementById('notesSearch').value || '').toLowerCase().trim();
+      const filtered = notes
+        .filter(n => activeWsNoteTag === 'Tous' || n.tag === activeWsNoteTag)
+        .filter(n => activeWsNotePhase === 'Toutes' || n.phase === activeWsNotePhase)
+        .filter(n => !q ||
+          (n.title || '').toLowerCase().includes(q) ||
+          (n.text || '').toLowerCase().includes(q) ||
+          (n.tag || '').toLowerCase().includes(q) ||
+          (n.phase || '').toLowerCase().includes(q)
+        )
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+      const badgeColors = {
+        Technique: 'bg-blue-100 text-blue-800 border-blue-200',
+        Risque: 'bg-red-100 text-red-800 border-red-200',
+        Décision: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        Réunion: 'bg-amber-100 text-amber-800 border-amber-200',
+        Idée: 'bg-purple-100 text-purple-800 border-purple-200'
+      };
+
+      const container = document.getElementById('notesWorkspaceList');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic text-xs">Aucune note trouvée pour ces filtres.</div>';
+      } else {
+        container.innerHTML = filtered.map(n => `
+          <article class="bg-white border ${n.pinned ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-300'} rounded-lg shadow-sm p-3.5 flex flex-col gap-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
+                ${n.phase ? `<span class="px-1.5 py-0.5 rounded bg-[#1B5E7B] text-white text-[10px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
+                ${n.pinned ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Épinglée</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0 edit-only">
+                <button type="button" onclick="toggleNotePin(${n.id})" title="${n.pinned ? 'Désépingler' : 'Épingler'}"
+                        class="px-1.5 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${n.pinned ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}">
+                  ${n.pinned ? 'Désép.' : 'Épingler'}
+                </button>
+                <button type="button" onclick="deleteNote(${n.id})" title="Supprimer"
+                        class="text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+              </div>
+            </div>
+            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'title', this.innerText)"
+                 class="font-bold text-[#1E4D6B] text-sm outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.title || 'Note sans titre')}</div>
+            <div contenteditable="true" onblur="updateNoteField(${n.id}, 'text', this.innerText)"
+                 class="text-slate-700 leading-relaxed flex-1 outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(n.text)}</div>
+            <div class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span>${escapeHTML(n.date)}</span>
+              <span class="edit-only text-slate-400">Cliquez sur le texte pour éditer</span>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      const dashContainer = document.getElementById('dashboardQuickNotes');
+      if (dashContainer) {
+        const topNotes = [...notes]
+          .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
+          .slice(0, 4);
+        dashContainer.innerHTML = topNotes.length ? topNotes.map(n => `
+          <div class="bg-white border ${n.pinned ? 'border-amber-300' : 'border-slate-200'} rounded-md p-2.5 flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeColors[n.tag] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHTML(n.tag)}</span>
+                ${n.phase ? `<span class="px-1 py-0.5 rounded bg-slate-100 text-[#1E4D6B] text-[9px] font-bold">${escapeHTML(n.phase)}</span>` : ''}
+                ${n.pinned ? '<span class="text-[9px] font-bold text-amber-700">&#9733;</span>' : ''}
+              </div>
+              <span class="text-[9px] text-slate-400">${escapeHTML(n.date)}</span>
+            </div>
+            <div class="font-semibold text-slate-800 text-[11px] truncate">${escapeHTML(n.title || n.tag)}</div>
+            <div class="text-slate-600 text-[11px] line-clamp-2">${escapeHTML(n.text)}</div>
+          </div>
+        `).join('') : '<div class="sm:col-span-2 text-slate-400 italic py-4 text-center">Aucune note pour le moment.</div>';
+      }
+    }
+
+    function renderFiles() {
+      document.getElementById('filesCount').innerText = `${state.files.length} fichier(s)`;
+      const list = document.getElementById('filesList');
+      if (!state.files.length) {
+        list.innerHTML = '<div class="text-slate-400 italic py-4 text-center">Aucun document importé.</div>';
+        return;
+      }
+      list.innerHTML = state.files.map(f => `
+        <div class="bg-white border border-slate-200 rounded-md px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
+          <div class="truncate">
+            <div class="font-medium text-slate-800 truncate">${escapeHTML(f.name)}</div>
+            <div class="text-[10px] text-slate-400">${escapeHTML(f.size)} &bull; ${escapeHTML(f.date)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="${f.dataUrl}" download="${escapeHTML(f.name)}"
+               class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">
+              Télécharger
+            </a>
+            <button type="button" onclick="deleteFile(${f.id})" title="Supprimer"
+                    class="edit-only text-slate-400 hover:text-red-600 text-base leading-none cursor-pointer">&times;</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPhaseDocs() {
+      const docs = state.phaseDocs || [];
+      const totalChecks = docs.reduce((s, d) => s + d.checklist.length, 0);
+      const doneChecks = docs.reduce((s, d) => s + d.checklist.filter(c => c.done).length, 0);
+      const totalFiles = docs.reduce((s, d) => s + d.files.length, 0);
+      const globalPct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+
+      document.getElementById('phaseDocStats').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${globalPct}% Checklist globale (${doneChecks}/${totalChecks})</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-white font-semibold">${totalFiles} Fichier(s) de phase</span>
+      `;
+
+      const filters = ['Toutes', ...docs.map(d => d.code)];
+      document.getElementById('phaseDocFilters').innerHTML = filters.map(f => `
+        <button type="button" onclick="setPhaseDocFilter('${f}')"
+                class="px-2.5 py-1 rounded-md border text-[11px] font-semibold transition cursor-pointer ${activePhaseDocFilter === f ? 'bg-[#1B5E7B] text-white border-[#1B5E7B]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">
+          ${f}
+        </button>
+      `).join('');
+
+      const filtered = activePhaseDocFilter === 'Toutes' ? docs : docs.filter(d => d.code === activePhaseDocFilter);
+      const container = document.getElementById('phaseDocList');
+      container.className = filtered.length === 1
+        ? 'p-4 grid grid-cols-1 gap-4 bg-slate-50'
+        : 'p-4 grid grid-cols-1 xl:grid-cols-2 gap-4 bg-slate-50';
+
+      container.innerHTML = filtered.map(pd => {
+        const done = pd.checklist.filter(c => c.done).length;
+        const total = pd.checklist.length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        const pctColor = pct === 100 ? 'bg-emerald-500 text-white' : pct > 0 ? 'bg-sky-600 text-white' : 'bg-slate-200 text-slate-700';
+
+        return `
+          <article class="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden text-xs flex flex-col">
+            <div class="corp-sub px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-white text-[#1E4D6B] font-bold text-[10px]">${escapeHTML(pd.code)}</span>
+                <h3 class="font-bold text-xs">${escapeHTML(pd.title)}</h3>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px]">
+                <span class="px-2 py-0.5 rounded-full font-bold ${pctColor}">${pct}% (${done}/${total})</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">${pd.files.length} fichier(s)</span>
+              </div>
+            </div>
+
+            <div class="p-3.5 space-y-3 flex-1">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-md p-2">
+                  <div class="text-[10px] font-bold text-[#1E4D6B] uppercase tracking-wider mb-1">Objectif / Résumé</div>
+                  <div contenteditable="true" onblur="updatePhaseDocField(${pd.id}, 'objective', this.innerText)"
+                       class="text-slate-700 leading-snug outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(pd.objective)}</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-md p-2">
+                  <div class="text-[10px] font-bold text-[#1E4D6B] uppercase tracking-wider mb-1">Livrables attendus</div>
+                  <div contenteditable="true" onblur="updatePhaseDocField(${pd.id}, 'deliverables', this.innerText)"
+                       class="text-slate-700 leading-snug outline-none focus:bg-blue-50 rounded px-1 -mx-1">${escapeHTML(pd.deliverables)}</div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[10px] font-bold text-slate-700 uppercase tracking-wider">Check-list technique</span>
+                  <div class="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-[#1B5E7B]'} transition-all" style="width:${pct}%"></div>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  ${pd.checklist.map(c => `
+                    <div class="flex items-start justify-between gap-2 px-2 py-1 rounded hover:bg-slate-50 border border-transparent hover:border-slate-200">
+                      <label class="flex items-start gap-2 cursor-pointer flex-1">
+                        <input type="checkbox" ${c.done ? 'checked' : ''} onchange="togglePhaseCheck(${pd.id}, ${c.id})"
+                               class="mt-0.5 rounded border-slate-300 text-[#1B5E7B] focus:ring-[#1B5E7B] cursor-pointer" />
+                        <span class="${c.done ? 'line-through text-slate-400' : 'text-slate-700'} leading-snug">${escapeHTML(c.text)}</span>
+                      </label>
+                      <button type="button" onclick="deletePhaseCheck(${pd.id}, ${c.id})" title="Supprimer"
+                              class="edit-only text-slate-300 hover:text-red-600 text-sm leading-none px-1 cursor-pointer">&times;</button>
+                    </div>
+                  `).join('')}
+                </div>
+                <form onsubmit="addPhaseCheck(event, ${pd.id})" class="edit-only flex gap-1.5 mt-2">
+                  <input id="phase-check-input-${pd.id}" type="text" required placeholder="Ajouter un point à la check-list ${escapeHTML(pd.code)}..."
+                         class="flex-1 px-2 py-1 rounded border border-slate-300 text-[11px] outline-none focus:border-[#1B5E7B]" />
+                  <button type="submit" class="px-2.5 py-1 rounded bg-[#1B5E7B] hover:bg-[#154b62] text-white text-[11px] font-semibold cursor-pointer">
+                    + Ajouter
+                  </button>
+                </form>
+              </div>
+
+              <div class="pt-2 border-t border-slate-200">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-[10px] font-bold text-slate-700 uppercase tracking-wider">Fichiers attachés à ${escapeHTML(pd.code)}</span>
+                  <label class="edit-only px-2 py-0.5 rounded bg-slate-100 hover:bg-[#1B5E7B] hover:text-white text-slate-700 border border-slate-300 text-[10px] font-semibold cursor-pointer transition">
+                    + Joindre un fichier
+                    <input type="file" multiple onchange="handlePhaseFiles(this.files, ${pd.id})" class="hidden" />
+                  </label>
+                </div>
+                ${pd.files.length ? `
+                  <div class="space-y-1">
+                    ${pd.files.map(f => `
+                      <div class="bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <div class="truncate">
+                          <span class="font-medium text-slate-800">${escapeHTML(f.name)}</span>
+                          <span class="text-[10px] text-slate-400 ml-1">(${escapeHTML(f.size)} &bull; ${escapeHTML(f.date)})</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <a href="${f.dataUrl}" download="${escapeHTML(f.name)}"
+                             class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold">Télécharger</a>
+                          <button type="button" onclick="deletePhaseFile(${pd.id}, ${f.id})" title="Supprimer"
+                                  class="edit-only text-slate-400 hover:text-red-600 text-sm leading-none cursor-pointer">&times;</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : '<div class="text-[10px] text-slate-400 italic">Aucun fichier joint à cette phase.</div>'}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderTeam() {
+      const team = state.team || [];
+      const avail = team.filter(m => m.status === 'Disponible').length;
+      const busy = team.filter(m => m.status === 'Occupé').length;
+      const statsEl = document.getElementById('teamStats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-semibold">${team.length} Membre(s)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold">${avail} Disponible(s)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-white font-semibold">${busy} Occupé(s)</span>
+        `;
+      }
+
+      const statusColors = {
+        Disponible: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        Occupé: 'bg-amber-100 text-amber-800 border-amber-300',
+        Absent: 'bg-red-100 text-red-800 border-red-300'
+      };
+
+      const container = document.getElementById('teamList');
+      if (!container) return;
+      if (!team.length) {
+        container.innerHTML = '<div class="md:col-span-2 xl:col-span-4 bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-400 italic text-xs">Aucun membre dans l’équipe.</div>';
+        return;
+      }
+
+      container.innerHTML = team.map(m => {
+        const initials = (m.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        const avatarHtml = m.photo
+          ? `<img src="${m.photo}" alt="${escapeHTML(m.name)}" onerror="this.outerHTML='<div class=\\'w-10 h-10 rounded-full bg-[#1B5E7B] text-white font-bold flex items-center justify-center text-xs shrink-0\\'>${escapeHTML(initials)}</div>'" class="w-10 h-10 rounded-full object-cover border border-slate-300 shrink-0" />`
+          : `<div class="w-10 h-10 rounded-full bg-[#1B5E7B] text-white font-bold flex items-center justify-center text-xs shrink-0">${escapeHTML(initials)}</div>`;
+
+        return `
+          <article class="bg-white border border-slate-300 rounded-lg shadow-sm p-3.5 flex flex-col gap-2.5 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                ${avatarHtml}
+                <div>
+                  <h3 class="font-bold text-[#1E4D6B] text-sm leading-tight">${escapeHTML(m.name)}</h3>
+                  <p class="text-[11px] font-semibold text-[#2B5D9E]">${escapeHTML(m.role)}</p>
+                </div>
+              </div>
+              <button type="button" onclick="deleteTeamMember(${m.id})" title="Supprimer"
+                      class="edit-only text-slate-400 hover:text-red-600 text-base leading-none px-1 cursor-pointer">&times;</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="cycleTeamStatus(${m.id})" title="Cliquer pour changer la disponibilité"
+                      class="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${statusColors[m.status] || statusColors.Disponible}">
+                ${escapeHTML(m.status)}
+              </button>
+              <label class="edit-only px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10px] font-medium cursor-pointer">
+                + Photo
+                <input type="file" accept="image/*" onchange="handleTeamPhotoUpload(event, ${m.id})" class="hidden" />
+              </label>
+            </div>
+            <div class="text-[11px] text-slate-600 space-y-1 pt-2 border-t border-slate-100">
+              ${m.scope ? `<div><strong>Périmètre :</strong> ${escapeHTML(m.scope)}</div>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderMeta();
+      renderRAG();
+      renderGantt();
+      renderPMO();
+      renderMeetings();
+      renderPVs();
+      renderVigilance();
+      renderPhaseDocs();
+      renderNotes();
+      renderNotesWorkspace();
+      renderFiles();
+      renderTeam();
+      updateNavBadges();
+    }
+
+    // Drag & Drop handlers for file uploads
+    const dz = document.getElementById('dropZone');
+    if (dz) {
+      dz.addEventListener('dragover', e => {
+        e.preventDefault();
+        dz.classList.add('border-[#1B5E7B]', 'bg-blue-50/40');
+      });
+      dz.addEventListener('dragleave', () => {
+        dz.classList.remove('border-[#1B5E7B]', 'bg-blue-50/40');
+      });
+      dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('border-[#1B5E7B]', 'bg-blue-50/40');
+        handleFiles(e.dataTransfer.files);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      saveState();
+      switchTab(currentTab);
+      loadAuth();
+    });
+  </script>
+
+  <!-- Cloudflare KV Real-Time Cloud Sync (/api/state) -->
+  <script>
+    (() => {
+      const updateSyncBadge = (mode, text) => {
+        const el = document.getElementById('cloud-sync-badge');
+        if (!el) return;
+        if (mode === 'connected') {
+          el.className = 'inline-flex items-center gap-1.5 text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${text}`;
+        } else if (mode === 'syncing') {
+          el.className = 'inline-flex items-center gap-1.5 text-[10px] px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold';
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>${text}`;
+        } else {
+          el.className = 'inline-flex items-center gap-1.5 text-[10px] px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold';
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${text}`;
+        }
+      };
+
+      let pushTimer = null;
+      let lastSerialized = JSON.stringify(state);
+
+      // Push local changes to Cloudflare KV via /api/state
+      window.__pmoCloudPush = (currentState) => {
+        updateSyncBadge('syncing', 'Synchronisation...');
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(async () => {
+          try {
+            const payload = JSON.stringify(currentState);
+            const res = await fetch('/api/state', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            lastSerialized = payload;
+            updateSyncBadge('connected', 'Cloud Sync actif');
+          } catch (err) {
+            console.error('Cloudflare KV write error:', err);
+            updateSyncBadge('offline', 'Mode local');
+          }
+        }, 250);
+      };
+
+      // Pull shared state from Cloudflare KV on load & every 10s
+      const pullFromCloud = async (isInitial = false) => {
+        try {
+          const res = await fetch('/api/state', { cache: 'no-store' });
+          if (!res.ok) {
+            if (isInitial) updateSyncBadge('offline', 'Mode local');
+            return;
+          }
+          const data = await res.json();
+          if (!data || !data.phases) {
+            if (isInitial) window.__pmoCloudPush(state);
+            updateSyncBadge('connected', 'Cloud Sync actif');
+            return;
+          }
+          const remoteState = normalizeState(data);
+          const remoteSerialized = JSON.stringify(remoteState);
+          if (remoteSerialized !== lastSerialized) {
+            lastSerialized = remoteSerialized;
+            window.__pmoApplyingRemote = true;
+            state = remoteState;
+            try {
+              window.localStorage.setItem(STORAGE_KEY, remoteSerialized);
+              window.sessionStorage.setItem(STORAGE_KEY, remoteSerialized);
+              window.name = 'PMO_STATE:' + remoteSerialized;
+            } catch (_) {}
+            renderAll();
+            window.__pmoApplyingRemote = false;
+          }
+          updateSyncBadge('connected', 'Cloud Sync actif');
+        } catch (err) {
+          console.error('Cloudflare KV read error:', err);
+          if (isInitial) updateSyncBadge('offline', 'Mode local');
+        }
+      };
+
+      pullFromCloud(true);
+      setInterval(() => pullFromCloud(false), 10000);
+    })();
   </script>
 </body>
 </html>
