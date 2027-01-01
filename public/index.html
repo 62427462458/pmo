@@ -2601,6 +2601,16 @@
         }
       };
 
+      // Relative /api/state only works when served from http(s):// (e.g. Cloudflare Workers),
+      // not from blob://, file://, or data:// preview URLs.
+      const isCloudAvailable = /^https?:$/i.test(window.location.protocol);
+      if (!isCloudAvailable) {
+        updateSyncBadge('offline', 'Mode local');
+        window.__pmoCloudPush = () => {};
+        return;
+      }
+
+      const API_URL = new URL('/api/state', window.location.origin).toString();
       let pushTimer = null;
       let lastSerialized = JSON.stringify(state);
 
@@ -2611,7 +2621,7 @@
         pushTimer = setTimeout(async () => {
           try {
             const payload = JSON.stringify(currentState);
-            const res = await fetch('/api/state', {
+            const res = await fetch(API_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: payload
@@ -2629,7 +2639,7 @@
       // Pull shared state from Cloudflare KV on load & every 10s
       const pullFromCloud = async (isInitial = false) => {
         try {
-          const res = await fetch('/api/state', { cache: 'no-store' });
+          const res = await fetch(API_URL, { cache: 'no-store' });
           if (!res.ok) {
             if (isInitial) updateSyncBadge('offline', 'Mode local');
             return;
